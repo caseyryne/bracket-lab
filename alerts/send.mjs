@@ -61,10 +61,10 @@ for (const id of cfg.teams) {
 if (!msgs.length) out("nothing new for followed teams today");
 for (const m of msgs) out(`ALERT: ${m.title}: ${m.body}`);
 if (!dry && msgs.length) {
-  const webpush = (await import("web-push")).default;
-  webpush.setVapidDetails(cfg.url, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
   let subs = JSON.parse(process.env.PUSH_SUBSCRIPTIONS || "[]"); if (!Array.isArray(subs)) subs = [subs];
   if (!subs.length) { out("no subscriptions set (PUSH_SUBSCRIPTIONS secret is empty)"); }
+  const webpush = (await import("web-push")).default;
+  if (subs.length) webpush.setVapidDetails(cfg.url, process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
   let ok = 0;
   for (const s of subs) for (const m of msgs) {
     try { await webpush.sendNotification(s, JSON.stringify(m), { TTL: 6 * 3600, urgency: "normal" }); ok++; }
