@@ -1,6 +1,6 @@
 // Bracket Lab service worker: offline copy of the app + Bracket Lab alerts.
-const CACHE = "bl-v1";
-const SHELL = ["./", "index.html", "data.json", "manifest.webmanifest", "pwa.js", "icon-192.png", "icon-180.png"];
+const CACHE = "bl-v2";
+const SHELL = ["./", "index.html", "data.json", "manifest.webmanifest", "pwa.js", "icon-192.png?v=2", "icon-180.png?v=2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
@@ -16,7 +16,7 @@ self.addEventListener("fetch", e => {
 });
 self.addEventListener("push", e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch (_) { m = { body: e.data && e.data.text() }; }
-  e.waitUntil(self.registration.showNotification(m.title || "Bracket Lab", { body: m.body || "", icon: "icon-192.png", badge: "icon-192.png", tag: m.tag || "bl", data: { url: m.url || "./" } }));
+  e.waitUntil(self.registration.showNotification(m.title || "Bracket Lab", { body: m.body || "", icon: "icon-192.png?v=2", badge: "icon-192.png?v=2", tag: m.tag || "bl", data: { url: m.url || "./" } }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
