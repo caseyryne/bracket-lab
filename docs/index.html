@@ -575,7 +575,9 @@ nav a svg { display: none }
           <button id="mf-all" aria-pressed="false">All</button>
         </div>
         <input type="search" id="mf-q" placeholder="Find a team" aria-label="Find a team in the model projection">
+        <select id="mf-conf" aria-label="Conference"><option value="">All conferences</option></select>
       </div>
+      <p class="note" id="mf-confsum" hidden></p>
       <div class="scroll"><table id="mft"><thead><tr>
         <th class="l">Team</th><th class="l">Conf</th><th>Rk</th><th title="Chance to make the field">Make field</th><th title="Chance to win the conference tournament">Auto bid</th><th title="Chance to make it as an at-large team">At-large</th><th title="Average seed line when in the field">Avg seed</th><th>Top-4 seed</th><th>1 seed</th><th title="Chance to reach the Final Four, across every possible field">Final Four</th><th title="Chance to win the title, across every possible field">Title</th>
       </tr></thead><tbody></tbody></table></div>
@@ -1222,16 +1224,19 @@ nav a svg { display: none }
     const M = D.field_model; if (!M) return; $("#mf").hidden = false;
     const locks = M.teams.filter(t => t.p >= 0.95).length, bub = M.teams.filter(t => t.p >= 0.2 && t.p <= 0.8).length;
     $("#mf-lede").innerHTML = `Who makes the ${M.size}-team field: <b>${locks}</b> locks and <b>${bub}</b> teams on the bubble right now (${M.autos} automatic bids, ${M.at_large} at-large).`;
-    const q = $("#mf-q").value.trim().toLowerCase();
+    const q = $("#mf-q").value.trim().toLowerCase(), c = $("#mf-conf").value;
     const keep = { contenders: t => t.p >= 0.05, bubble: t => t.p >= 0.2 && t.p <= 0.8, locks: t => t.p >= 0.95, all: () => true }[mfMode];
-    const rows = M.teams.filter(t => keep(t) && (!q || t.name.toLowerCase().includes(q)));
+    const rows = M.teams.filter(t => keep(t) && (!q || t.name.toLowerCase().includes(q)) && (!c || t.conf === c));
+    const ct = c ? M.teams.filter(t => t.conf === c) : [];
+    $("#mf-confsum").hidden = !c;
+    if (c) $("#mf-confsum").innerHTML = `<b>${esc(c)}</b>: ${ct.reduce((s, t) => s + (t.p || 0), 0).toFixed(1)} expected bids · ${ct.filter(t => t.p >= 0.95).length} locks · ${ct.filter(t => t.p >= 0.2 && t.p <= 0.8).length} on the bubble · ${ct.length} teams${mfMode !== "all" ? ` (the table shows ${rows.length}; choose All to see every team)` : ""}.`;
     ["contenders", "bubble", "locks", "all"].forEach(k => $("#mf-" + k).setAttribute("aria-pressed", k === mfMode));
     $("#mft tbody").innerHTML = rows.map(t => `<tr><td class="l">${sw(COL[t.id])}<span class="team">${tl(t.id, esc(t.name))}</span></td><td class="l conf">${esc(t.conf || "")}</td><td class="num">${t.rank}</td>
       <td>${heat(t.p)}</td><td>${heat(t.auto)}</td><td>${heat(t.atl)}</td><td class="num">${t.seed == null ? "–" : t.seed.toFixed(1)}</td><td>${heat(t.top4)}</td><td>${heat(t.one)}</td><td>${t.f4 == null ? "–" : heat(t.f4)}</td><td>${t.title == null ? "–" : heat(t.title)}</td></tr>`).join("") ||
       `<tr><td colspan="11" class="l" style="color:var(--muted);padding:18px">No teams match.</td></tr>`;
   }
   ["contenders", "bubble", "locks", "all"].forEach(k => $("#mf-" + k).addEventListener("click", () => { mfMode = k; modelField(); }));
-  $("#mf-q").addEventListener("input", () => modelField());
+  $("#mf-q").addEventListener("input", () => modelField()); $("#mf-conf").addEventListener("change", () => modelField());
 
   // ---- Field
   function field() {
@@ -1804,6 +1809,7 @@ nav a svg { display: none }
     const confs = [...new Set(d.ratings.map(r => r.conf).filter(Boolean))].sort();
     $("#conf").insertAdjacentHTML("beforeend", confs.map(c => `<option>${esc(c)}</option>`).join(""));
     $("#km-conf").insertAdjacentHTML("beforeend", confs.map(c => `<option>${esc(c)}</option>`).join(""));
+    $("#mf-conf").insertAdjacentHTML("beforeend", confs.map(c => `<option>${esc(c)}</option>`).join(""));
     if (d.matchups && d.matchups.games) { const days = [...new Set(d.matchups.games.map(dayKey))].sort();
       $("#km-day").insertAdjacentHTML("beforeend", days.map(k => `<option value="${k}">${dayLabel(k)}</option>`).join("")); }
     $("#km-note").innerHTML = `Predicted scores come from the ratings: possessions from both teams' tempo, points from each offense against the other defense, home court about 3 points, minus points for absent regulars (tagged “Out”). Win chances use the same margin. Out of sample in 2025 and 2026, the predicted margin missed by about 9 points per game on average and the predicted total by about 13 (no lean toward overs or unders). Field odds come from 2,000 simulated seasons; “with win” and “with loss” hold both teams' strength fixed, so they show what the result itself is worth. Small changes (a point or two) are within simulation noise. Times are in your time zone.`;
