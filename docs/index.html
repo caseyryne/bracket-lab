@@ -478,6 +478,13 @@ nav a svg { display: none }
 .bs.ok, .bbopt.ok { box-shadow: inset 0 0 0 2px var(--good) } .bs.no .n, .bbopt.no .n { text-decoration: line-through; text-decoration-color: var(--bad); text-decoration-thickness: 2px }
 .bfc .cn.ok { color: var(--good) } .bfc .cn.no { text-decoration: line-through; text-decoration-color: var(--bad) }
 .bbtools .bbmore { margin-left: 6px }
+.btcmp { margin: 0 0 16px } .btcmp h3 { margin: 0 0 4px } .btcmp > .cap { margin: 0 0 10px }
+.btcmp .cmpg { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px 20px }
+.btcmp h4 { font: 600 12px var(--body); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 6px }
+.btcmp ul { list-style: none; margin: 0; padding: 0 } .btcmp li { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; border-top: 1px solid var(--line); font-size: 13.5px }
+.btcmp li:first-child { border-top: 0 } .btcmp li .r { margin-left: auto; font: 500 12px var(--mono); color: var(--muted); white-space: nowrap } .btcmp li .conf { font-size: 11.5px }
+.btcmp .none { color: var(--muted); font-size: 13px }
+.btcmp li.two { display: block } .btcmp li .sub { font-size: 12px; color: var(--muted); margin: 1px 0 0 12px }
 .bbchamps { margin: 4px 0 12px } .bbchamps tr.on td { background: var(--accent-soft) } .bbchamps .bbuse { padding: 4px 10px; font-size: 12px }
 </style>
 
@@ -592,6 +599,7 @@ nav a svg { display: none }
     <div id="btwrap" hidden>
       <h2 class="subhead">Bracketology comparison</h2>
       <p class="lede" id="bt-lede"></p>
+      <div class="card btcmp" id="bt-cmp"></div>
       <div class="regions" id="bt-regions"></div>
     </div>
   </section>
@@ -1243,8 +1251,29 @@ nav a svg { display: none }
     if (model && bt && bt.field && bt.field.length) {
       $("#btwrap").hidden = false; const bo = bt.region_order;
       $("#bt-lede").innerHTML = `The same tournament odds for <b>${esc(bt.source)}</b>'s projected field${bt.date ? ` (${esc(bt.date)})` : ""}, kept for comparison with the model's bracket. National semifinals: ${esc(bo[0])} vs ${esc(bo[1])}, ${esc(bo[2])} vs ${esc(bo[3])}.`;
+      $("#bt-cmp").innerHTML = fieldCompare(D.field, bt);
       $("#bt-regions").innerHTML = regionTables(bt.field, bo);
     }
+  }
+  // model's projected bracket vs the bracketology: seed lines 2+ apart, and teams in only one of the two fields
+  function fieldCompare(mf, bt) {
+    const R = Object.fromEntries(D.ratings.map(r => [r.id, r])), FM = Object.fromEntries(((D.field_model && D.field_model.teams) || []).map(t => [t.id, t]));
+    const M = Object.fromEntries(mf.map(t => [t.id, t])), B = Object.fromEntries(bt.field.map(t => [t.id, t]));
+    const src = String(bt.source || "Bracketology").replace(/\s*\(.*\)\s*$/, ""), conf = id => (R[id] && R[id].conf) || "";
+    const nm = (id, n) => `${sw(COL[id])}${tl(id, esc(n))}`;
+    const both = mf.filter(t => B[t.id]).map(t => ({ id: t.id, name: t.name, m: t.seed, b: B[t.id].seed, d: B[t.id].seed - t.seed }));
+    const hi = both.filter(x => x.d >= 2).sort((a, b) => b.d - a.d || a.m - b.m), lo = both.filter(x => x.d <= -2).sort((a, b) => a.d - b.d || a.b - b.b);
+    const one = both.filter(x => Math.abs(x.d) === 1).length, same = both.filter(x => x.d === 0).length;
+    const seedRow = x => `<li>${nm(x.id, x.name)}<span class="r">model ${x.m} · ${esc(src)} ${x.b}</span></li>`;
+    // a team is its conference's only team in that field: almost always the projected automatic bid
+    const solo = (F, id) => F.filter(t => conf(t.id) === conf(id)).length === 1;
+    const odds = id => FM[id] && FM[id].p != null ? `${Math.round(100 * FM[id].p)}% to make it` : "";
+    const onlyRow = (t, F) => `<li class="two"><div>${nm(t.id, t.name)}</div><div class="sub">${t.seed} seed · ${esc(conf(t.id))}${solo(F, t.id) ? " champ" : ""}${odds(t.id) ? " · model: " + odds(t.id) : ""}</div></li>`;
+    const mo = mf.filter(t => !B[t.id]).sort((a, b) => a.seed - b.seed), bo = bt.field.filter(t => !M[t.id]).sort((a, b) => a.seed - b.seed);
+    const list = (rows, f) => rows.length ? `<ul>${rows.map(f).join("")}</ul>` : '<p class="none">None</p>';
+    return `<h3>Model vs ${esc(src)}</h3><p class="cap">The model's projected bracket against ${esc(bt.source)}${bt.date ? ` (${esc(bt.date)})` : ""}. ${both.length} teams are in both fields: ${same} on the same seed line, ${one} one line apart, ${hi.length + lo.length} two or more apart (listed). "Champ" = its conference's only team in that field, usually the projected automatic bid. Make-field odds are the model's.</p>
+      <div class="cmpg"><div><h4>Model seeds higher</h4>${list(hi, seedRow)}</div><div><h4>Model seeds lower</h4>${list(lo, seedRow)}</div>
+      <div><h4>Only in the model's field</h4>${list(mo, t => onlyRow(t, mf))}</div><div><h4>Only in ${esc(src)}'s field</h4>${list(bo, t => onlyRow(t, bt.field))}</div></div>`;
   }
   // Cinderella watch: model-expected NCAA wins (this bracket) vs the typical run for the seed line.
   // Seed baseline = average wins from the round of 64, 1985-2026, smoothed (research item 14).
