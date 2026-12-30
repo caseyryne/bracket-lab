@@ -484,7 +484,7 @@ nav a svg { display: none }
 .btcmp ul { list-style: none; margin: 0; padding: 0 } .btcmp li { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; border-top: 1px solid var(--line); font-size: 13.5px }
 .btcmp li:first-child { border-top: 0 } .btcmp li .r { margin-left: auto; font: 500 12px var(--mono); color: var(--muted); white-space: nowrap } .btcmp li .conf { font-size: 11.5px }
 .btcmp .none { color: var(--muted); font-size: 13px }
-.btcmp li.two { display: block } .btcmp li .sub { font-size: 12px; color: var(--muted); margin: 1px 0 0 12px }
+.btcmp details.more { border: 0; background: none; box-shadow: none; padding: 0; margin: 0; border-radius: 0 } .btcmp .more summary { cursor: pointer; font-size: 12px; color: var(--muted); padding: 4px 0 0 } .btcmp .more ul { margin-top: 2px }
 .bbchamps { margin: 4px 0 12px } .bbchamps tr.on td { background: var(--accent-soft) } .bbchamps .bbuse { padding: 4px 10px; font-size: 12px }
 </style>
 
@@ -1257,23 +1257,21 @@ nav a svg { display: none }
   }
   // model's projected bracket vs the bracketology: seed lines 2+ apart, and teams in only one of the two fields
   function fieldCompare(mf, bt) {
-    const R = Object.fromEntries(D.ratings.map(r => [r.id, r])), FM = Object.fromEntries(((D.field_model && D.field_model.teams) || []).map(t => [t.id, t]));
+    const FM = Object.fromEntries(((D.field_model && D.field_model.teams) || []).map(t => [t.id, t]));
     const M = Object.fromEntries(mf.map(t => [t.id, t])), B = Object.fromEntries(bt.field.map(t => [t.id, t]));
-    const src = String(bt.source || "Bracketology").replace(/\s*\(.*\)\s*$/, ""), conf = id => (R[id] && R[id].conf) || "";
-    const nm = (id, n) => `${sw(COL[id])}${tl(id, esc(n))}`;
+    const src = String(bt.source || "Bracketology").replace(/\s*\(.*\)\s*$/, "");
+    const nm = (id, n) => `${sw(COL[id])}${tl(id, esc(n))}`, pr = id => FM[id] && FM[id].p != null ? FM[id].p : null;
     const both = mf.filter(t => B[t.id]).map(t => ({ id: t.id, name: t.name, m: t.seed, b: B[t.id].seed, d: B[t.id].seed - t.seed }));
-    const hi = both.filter(x => x.d >= 2).sort((a, b) => b.d - a.d || a.m - b.m), lo = both.filter(x => x.d <= -2).sort((a, b) => a.d - b.d || a.b - b.b);
-    const one = both.filter(x => Math.abs(x.d) === 1).length, same = both.filter(x => x.d === 0).length;
-    const seedRow = x => `<li>${nm(x.id, x.name)}<span class="r">model ${x.m} · ${esc(src)} ${x.b}</span></li>`;
-    // a team is its conference's only team in that field: almost always the projected automatic bid
-    const solo = (F, id) => F.filter(t => conf(t.id) === conf(id)).length === 1;
-    const odds = id => FM[id] && FM[id].p != null ? `${Math.round(100 * FM[id].p)}% to make it` : "";
-    const onlyRow = (t, F) => `<li class="two"><div>${nm(t.id, t.name)}</div><div class="sub">${t.seed} seed · ${esc(conf(t.id))}${solo(F, t.id) ? " champ" : ""}${odds(t.id) ? " · model: " + odds(t.id) : ""}</div></li>`;
-    const mo = mf.filter(t => !B[t.id]).sort((a, b) => a.seed - b.seed), bo = bt.field.filter(t => !M[t.id]).sort((a, b) => a.seed - b.seed);
-    const list = (rows, f) => rows.length ? `<ul>${rows.map(f).join("")}</ul>` : '<p class="none">None</p>';
-    return `<h3>Model vs ${esc(src)}</h3><p class="cap">The model's projected bracket against ${esc(bt.source)}${bt.date ? ` (${esc(bt.date)})` : ""}. ${both.length} teams are in both fields: ${same} on the same seed line, ${one} one line apart, ${hi.length + lo.length} two or more apart (listed). "Champ" = its conference's only team in that field, usually the projected automatic bid. Make-field odds are the model's.</p>
+    const hi = both.filter(x => x.d >= 3).sort((a, b) => b.d - a.d || a.m - b.m), lo = both.filter(x => x.d <= -3).sort((a, b) => a.d - b.d || a.b - b.b);
+    const seedRow = x => `<li title="Seed line: model ${x.m}, ${esc(src)} ${x.b}">${nm(x.id, x.name)}<span class="r">${x.d > 0 ? "+" : "−"}${Math.abs(x.d)}</span></li>`;
+    const onlyRow = t => { const p = pr(t.id); return `<li title="${esc(t.name)}: ${t.seed} seed in this field${p != null ? `; the model gives it ${Math.round(100 * p)}% to make the field` : ""}">${nm(t.id, t.name)}<span class="r">${t.seed} · ${p != null ? Math.round(100 * p) + "%" : "–"}</span></li>`; };
+    // most extreme first: the model's own picks it is surest of, and the bracketology's picks it doubts most
+    const mo = mf.filter(t => !B[t.id]).sort((a, b) => (pr(b.id) ?? 0) - (pr(a.id) ?? 0)), bo = bt.field.filter(t => !M[t.id]).sort((a, b) => (pr(a.id) ?? 1) - (pr(b.id) ?? 1));
+    const list = (rows, f, k) => !rows.length ? '<p class="none">None</p>' : `<ul>${rows.slice(0, k || rows.length).map(f).join("")}</ul>` +
+      (k && rows.length > k ? `<details class="more"><summary>${rows.length - k} more</summary><ul>${rows.slice(k).map(f).join("")}</ul></details>` : "");
+    return `<h3>Model vs ${esc(src)}</h3><p class="cap">The model's projected bracket against ${esc(bt.source)}${bt.date ? ` (${esc(bt.date)})` : ""}. Seed lists: teams 3+ seed lines apart (+3 = the model seeds it 3 lines higher). Only-in lists: seed line · the model's chance to make the field.</p>
       <div class="cmpg"><div><h4>Model seeds higher</h4>${list(hi, seedRow)}</div><div><h4>Model seeds lower</h4>${list(lo, seedRow)}</div>
-      <div><h4>Only in the model's field</h4>${list(mo, t => onlyRow(t, mf))}</div><div><h4>Only in ${esc(src)}'s field</h4>${list(bo, t => onlyRow(t, bt.field))}</div></div>`;
+      <div><h4>Only in the model's field</h4>${list(mo, onlyRow, 6)}</div><div><h4>Only in ${esc(src)}'s field</h4>${list(bo, onlyRow, 6)}</div></div>`;
   }
   // Cinderella watch: model-expected NCAA wins (this bracket) vs the typical run for the seed line.
   // Seed baseline = average wins from the round of 64, 1985-2026, smoothed (research item 14).
