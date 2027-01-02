@@ -667,6 +667,14 @@ th, td { padding: 9px 12px }
 .cfsum .k, .cfk, .path .k, .bfl-rh, .bfc .k, .cfbr .col > .k, .cfbr .g .hd, .race-h, .homehead .cap { text-transform: none !important; letter-spacing: 0 !important }
 .cfsum .k, .path .k { font-size: 12.5px }
 .cfsub { font-size: 24px; letter-spacing: -.01em; text-transform: none }
+/* light / dark switch; light mode on an off-white ground */
+:root[data-theme="light"] { --bg: #f7f5f0; --raise: #efece6; --line: #e2ded5; color-scheme: light }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #f7f5f0; --raise: #efece6; --line: #e2ded5 } }
+:root[data-theme="dark"] { color-scheme: dark }
+.thm { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--hdr-line); background: color-mix(in srgb, var(--hdr-ink) 8%, transparent); color: var(--hdr-ink); cursor: pointer }
+@media (min-width: 641px) { .thm { order: 4 } }
+.thm:hover { background: color-mix(in srgb, var(--hdr-ink) 16%, transparent) } .thm svg { width: 20px; height: 20px }
+@media (max-width: 640px) { header .wrap { position: relative } .thm { position: absolute; top: 10px; right: max(16px, env(safe-area-inset-right, 0px)); width: 38px; height: 38px } }
 /* team markers: round dots in place of thin color strips (brackets keep their strips) */
 .tc { width: 10px; height: 10px; border-radius: 50%; vertical-align: 0; margin-right: 8px; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 10%, transparent) }
 .bs .tc { margin-right: 4px }
@@ -677,7 +685,7 @@ th, td { padding: 9px 12px }
     <div class="bar">
       <div class="brand"><i aria-hidden="true"></i>Bracket Lab</div>
       <div class="stamp" id="stamp">Loading the latest update…</div>
-      <form class="gsearch" id="gs" role="search" autocomplete="off"><input id="gsq" list="teamlist" placeholder="Search a team, or “Duke vs Kansas”" aria-label="Search teams or compare two"><button aria-label="Go">→</button></form>
+      <button class="thm" id="thm" type="button" aria-label="Switch theme"></button><form class="gsearch" id="gs" role="search" autocomplete="off"><input id="gsq" list="teamlist" placeholder="Search a team, or “Duke vs Kansas”" aria-label="Search teams or compare two"><button aria-label="Go">→</button></form>
     </div>
     <nav aria-label="Views">
       <a href="#week" id="nav-week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg><span>This week</span></a>
@@ -853,6 +861,16 @@ th, td { padding: 9px 12px }
 <script>
 (() => {
   const $ = s => document.querySelector(s);
+
+  // light / dark switch (Jan 1, 2027): the choice is saved in this browser; until one is made, the device setting decides
+  { const K = "bl-theme", root = document.documentElement, btn = $("#thm"), SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>', MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+    const cur = () => root.getAttribute("data-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    const paint = () => { const d = cur() === "dark"; btn.innerHTML = d ? SUN : MOON; btn.setAttribute("aria-label", d ? "Switch to light mode" : "Switch to dark mode"); btn.title = d ? "Light mode" : "Dark mode"; };
+    let sv = null; try { sv = localStorage.getItem(K); } catch (e) {}
+    if (sv === "dark" || sv === "light") root.setAttribute("data-theme", sv);
+    paint();
+    btn.addEventListener("click", () => { const n = cur() === "dark" ? "light" : "dark"; root.setAttribute("data-theme", n); try { localStorage.setItem(K, n); } catch (e) {} paint(); });
+    try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint); } catch (e) {} }
   const pct = p => p == null ? "–" : (p >= 0.995 ? ">99%" : p < 0.005 ? "<1%" : Math.round(p * 100) + "%");
   const sgn = x => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(1);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
