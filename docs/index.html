@@ -223,6 +223,25 @@ td.num { font-family: var(--mono); font-size: 13px }
 .winote { font-size: 12.5px; color: var(--muted); margin: -4px 0 12px }
 .sched.wimode .gr { grid-template-columns: 66px 26px minmax(0, 1fr) 30px auto }
 @media (max-width: 560px) { .sched.wimode .qc { display: none } .wi3 button { min-width: 26px; padding: 0 6px } .wi3 button[data-v=""] { min-width: 38px } .sched.wimode .gr { grid-template-columns: 44px 22px minmax(0, 1fr) auto !important } }
+/* ---- animations (Jan 1, 2027); everything sits under no-preference ---- */
+@media (prefers-reduced-motion: no-preference) {
+  :is(button, .ah-pill, .tbtn, .more, nav a, .subnav a, .ah-tc, .cfpick button) { transition: transform .12s ease, background-color .18s ease, color .18s ease, box-shadow .18s ease, border-color .18s ease }
+  :is(button, .ah-pill, .tbtn, .more, nav a, .subnav a, .cfpick button):active { transform: scale(.95) }
+  .ah-tc:active { transform: scale(.98) }
+  .sgi { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.14); z-index: 0; pointer-events: none;
+    transition: transform .24s cubic-bezier(.3,.8,.25,1), width .24s cubic-bezier(.3,.8,.25,1), height .24s ease }
+  .has-sgi { position: relative } .has-sgi > button { position: relative; z-index: 1 }
+  .has-sgi > button[aria-pressed="true"] { background: transparent !important; box-shadow: none !important }
+  @keyframes bl-grow-x { from { transform: scaleX(0) } } @keyframes bl-grow-y { from { transform: scaleY(0) } }
+  @keyframes bl-draw { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0 0 0 0) } } @keyframes bl-fade { from { opacity: 0 } }
+  .anim :is(.wb i, .ah-bar i, .nb .tr i, .ret span i, .ah-db i, .rr .b i) { transform-origin: left center; animation: bl-grow-x .55s cubic-bezier(.25,.8,.3,1) both }
+  .anim :is(.nb .tr i.n, .ah-bar i[style^="right"]) { transform-origin: right center }
+  .anim .ah-days .d i { transform-origin: center bottom; animation: bl-grow-y .55s cubic-bezier(.25,.8,.3,1) both }
+  .anim :is(.ah-bar em, .ah-db em, .ah-db b, .ah-days .d em) { animation: bl-fade .3s .35s both }
+  .anim :is(.chart, .cfchart, .spark, .ah-sp, .mys) :is(polyline, polygon) { animation: bl-draw .9s cubic-bezier(.35,.6,.3,1) both }
+  .anim :is(.chart, .cfchart, .spark) circle { animation: bl-fade .3s .7s both }
+  .anim .cfstrip circle { animation: bl-fade .45s both }
+}
 /* Bracket */
 .summary { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: baseline; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px }
 .summary .k { font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
@@ -1090,6 +1109,7 @@ header { border-bottom: 1px solid var(--hdr-line) }
     if (view === "macc" && D) accuracy();
     if (view === "compare" && D) compareView();
     if (view === "confs" && D) confView();
+    animView(tm ? "team-" + tm[1] : v);
   }
   restructure();
   window.addEventListener("hashchange", route); route();
@@ -1434,13 +1454,60 @@ header { border-bottom: 1px solid var(--hdr-line) }
   const wiChg = (n, b, kind) => { if (n == null || b == null) return ""; if (kind === "seed") { const d = n - b; return Math.abs(d) < 0.05 ? "" : `<span class="wid ${d < 0 ? "up" : "dn"}">${d < 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(1)}</span>`; }
     const d = Math.round((n - b) * 100); return d === 0 ? "" : `<span class="wid ${d > 0 ? "up" : "dn"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>`; };
   function wiWire(id) {
-    const rer = () => { const y = window.scrollY; teamPage(id); teamHub(id); window.scrollTo(0, y); };
+    const rer = () => { const y = window.scrollY, old = [...document.querySelectorAll("#tm .tiles .tile .v")].map(blTexts); teamPage(id); teamHub(id); window.scrollTo(0, y);
+      if (!RM) document.querySelectorAll("#tm .tiles .tile .v").forEach((x, i) => old[i] && blCount(x, old[i], 380)); };
     document.querySelectorAll("#tm [data-wi]").forEach(b => b.addEventListener("click", () => { WI.on = b.dataset.wi === "1"; rer(); }));
     document.querySelectorAll("#tm .wi3 button").forEach(b => b.addEventListener("click", () => { const k = +b.closest(".wi3").dataset.k;
       if (b.dataset.v === "") delete WI.picks[k]; else WI.picks[k] = +b.dataset.v; rer(); }));
     document.querySelectorAll("#tm [data-ws]").forEach(b => b.addEventListener("click", () => { WI.stage = b.dataset.ws === "" ? null : +b.dataset.ws; rer(); }));
     document.querySelectorAll("#tm [data-wp]").forEach(b => b.addEventListener("click", () => { const E = D.whatif[id], K = [].concat(E.k || []), P = [].concat(E.p || []), m = b.dataset.wp;
       if (m === "reset") { WI.picks = {}; WI.stage = null; } else K.forEach((k, j) => { WI.picks[k] = m === "win" ? 1 : m === "lose" ? 0 : P[j] >= 0.5 ? 1 : 0; }); rer(); }));
+  }
+
+  // ---- animations (Jan 1, 2027): first view per tab per visit; none under prefers-reduced-motion
+  var RM = (() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } })();
+  var SEEN = new Set(), SEGPOS = new Map();   // var: route() runs once before this line
+  // count the numbers in an element's text up from 0 (or from an old text with the same shape) to their current values
+  function blCount(el, from = null, dur = 550) {
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []; let n;
+    while ((n = tw.nextNode())) { if (n.parentElement.closest(".wid, .ah-ch")) continue; if (/\d/.test(n.nodeValue)) nodes.push(n); }
+    nodes.slice(0, 1).forEach((t, ti) => { const dst = t.nodeValue, P = dst.split(/(\d+(?:\.\d+)?)/); if (P.length < 2) return;
+      const F = from && from[ti] != null ? from[ti].split(/(\d+(?:\.\d+)?)/) : null, same = F && F.length === P.length;
+      if (same && F.join("") === dst) return;
+      const t0 = performance.now();
+      const step = now => { const f = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - f, 3);
+        t.nodeValue = P.map((p, i) => { if (i % 2 === 0) return p; const a = same ? parseFloat(F[i]) : 0, b = parseFloat(p), v = a + (b - a) * e, dp = (p.split(".")[1] || "").length; return dp ? v.toFixed(dp) : String(Math.round(v)); }).join("");
+        if (f < 1 && t.isConnected) requestAnimationFrame(step); else t.nodeValue = dst; };
+      requestAnimationFrame(step); });
+  }
+  const blTexts = el => { const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), o = []; let n; while ((n = tw.nextNode())) { if (n.parentElement.closest(".wid, .ah-ch")) continue; if (/\d/.test(n.nodeValue)) o.push(n.nodeValue); } return o; };
+  function animView(key) {
+    if (!SEEN) return; segAll();
+    if (!D || RM || SEEN.has(key)) return; SEEN.add(key);
+    const el = document.querySelector(".view:not([hidden])"); if (!el) return;
+    el.classList.remove("anim"); void el.offsetWidth; el.classList.add("anim");
+    el.querySelectorAll(".ah-tc .big, .ah-stat b, .tile .v, .ah-hero .sc, .cfsum .v").forEach(x => blCount(x));
+    clearTimeout(el._anim); el._anim = setTimeout(() => el.classList.remove("anim"), 1600);
+  }
+  // segmented toggles: one pill that slides to the selected button (position remembered per toggle across re-renders)
+  function segKey(s) { const v = s.closest(".view, header") || document; return (v.id || "") + "|" + (s.getAttribute("aria-label") || "") + "|" + [...v.querySelectorAll(".seg, .ah-seg")].indexOf(s); }
+  function segSync(s, animate) {
+    if (RM) return; const on = s.querySelector(":scope > button[aria-pressed='true']"); let ind = s.querySelector(":scope > .sgi");
+    if (!on || !on.offsetWidth) { s.classList.remove("has-sgi"); if (ind) ind.remove(); return; }
+    if (!ind) { ind = document.createElement("span"); ind.className = "sgi"; ind.setAttribute("aria-hidden", "true"); s.prepend(ind); }
+    const fresh = !s.classList.contains("has-sgi"); s.classList.add("has-sgi");   // positioned first, so offsets are measured inside the toggle
+    const to = { x: on.offsetLeft, y: on.offsetTop, w: on.offsetWidth, h: on.offsetHeight }, k = segKey(s), from = SEGPOS.get(k);
+    const put = p => { ind.style.transform = `translate(${p.x}px, ${p.y}px)`; ind.style.width = p.w + "px"; ind.style.height = p.h + "px"; };
+    if (animate && from && (from.x !== to.x || from.y !== to.y || from.w !== to.w)) { ind.style.transition = "none"; put(from); void ind.offsetWidth; ind.style.transition = ""; } else if (fresh) { ind.style.transition = "none"; put(to); void ind.offsetWidth; ind.style.transition = ""; }
+    put(to); SEGPOS.set(k, to);
+  }
+  function segAll() { if (SEGPOS) document.querySelectorAll(".seg, .ah-seg").forEach(s => segSync(s, false)); }
+  if (!RM) {
+    new MutationObserver(ms => { const todo = new Set();
+      for (const m of ms) { if (m.type === "attributes") { const s = m.target.parentElement; if (s && s.matches(".seg, .ah-seg")) todo.add(s); continue; }
+        m.addedNodes.forEach(nd => { if (nd.nodeType !== 1) return; if (nd.matches(".seg, .ah-seg")) todo.add(nd); nd.querySelectorAll && nd.querySelectorAll(".seg, .ah-seg").forEach(s => todo.add(s)); }); }
+      todo.forEach(s => segSync(s, true)); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
+    let rzs; window.addEventListener("resize", () => { clearTimeout(rzs); rzs = setTimeout(segAll, 120); });
   }
 
   // ---- Ratings
