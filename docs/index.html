@@ -1397,7 +1397,7 @@ header { border-bottom: 1px solid var(--hdr-line) }
   const ahFg = c => { const m = /^#?([0-9a-f]{6})$/i.exec(c || ""); if (!m) return "#fff"; const n = parseInt(m[1], 16), L = ch => { ch /= 255; return ch <= .03928 ? ch / 12.92 : ((ch + .055) / 1.055) ** 2.4; };
     const l = .2126 * L(n >> 16) + .7152 * L(n >> 8 & 255) + .0722 * L(n & 255); return l > .45 ? "#111" : "#fff"; };
   const ahC = r => (r && r.col) || "#6b7280";
-  const ahB = (r, s = 34) => `<span class="ah-bdg" style="--c:${ahC(r)};--fg:${ahFg(ahC(r))};--s:${s}px" aria-hidden="true">${esc((r && (r.ab || r.name.slice(0, 3))) || "?").slice(0, 4)}</span>`;
+  const ahB = (r, s = 34) => `<span class="ah-bdg" style="--c:${ahC(r)};--fg:${ahFg(ahC(r))};--s:${s}px" aria-hidden="true">${esc(((r && (r.ab || r.name.slice(0, 3))) || "?").slice(0, 4))}</span>`;
   const ahD = (v, unit = "") => Math.abs(v) < (unit ? 1 : 0.05) ? `<span class="ah-ch">–</span>` : `<span class="ah-ch ${v > 0 ? "up" : "dn"}">${v > 0 ? "▲" : "▼"} ${unit ? Math.round(Math.abs(v)) : Math.abs(v).toFixed(1)}${unit}</span>`;
   // sparkline: values -> responsive SVG line with a soft area; vector-effect keeps the stroke even when stretched
   const ahSpark = (v, col, h = 44, fix = null) => { v = v.filter(x => x != null); if (v.length < 2) return "";
