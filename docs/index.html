@@ -190,16 +190,19 @@ td.num { font-family: var(--mono); font-size: 13px }
 #ah-root .note { font-family: var(--app) }
 .ah-sp { display: block; width: 100%; height: var(--h, 44px); overflow: visible }
 .ah-tc .spk { padding: 0 14px 12px; margin-top: -2px }
-.ah-mv { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.3fr) 60px; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line) }
-.ah-mv:first-child { border-top: 0; padding-top: 2px }
+.ah-mv { display: grid; grid-template-columns: 34px minmax(0, 0.9fr) minmax(0, 1.4fr); align-items: center; gap: 12px; padding: 8px 0 }
 .ah-mv .n b { display: block; font: 700 14.5px var(--app); overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .ah-mv .n b a { color: inherit; text-decoration: none } .ah-mv .n span { font-size: 12px; color: var(--muted) }
-.ah-mv .viz { display: grid; gap: 4px } .ah-mv .rt { text-align: right }
-.ah-div { position: relative; height: 10px; background: var(--raise); border-radius: 999px }
-.ah-div::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1.5px; background: var(--muted); opacity: .5 }
-.ah-div i { position: absolute; top: 0; bottom: 0; border-radius: 999px }
-.ah-db { position: relative; height: 14px } .ah-db::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--raise); border-radius: 2px }
-.ah-db i { position: absolute; top: 6px; height: 2px } .ah-db b { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50% } .ah-db b.o { background: var(--surface); border: 2px solid var(--muted) }
-@media (max-width: 480px) { .ah-mv { grid-template-columns: 34px minmax(0, 1fr) 64px } .ah-mv .viz { grid-column: 2 / 4; grid-row: 2 } }
+.ah-bar { position: relative; height: 26px }
+.ah-bar::before { content: ""; position: absolute; left: 50%; top: -8px; bottom: -8px; width: 1.5px; margin-left: -.75px; background: var(--line) }
+.ah-bar i { position: absolute; top: 5px; height: 16px; border-radius: 6px }
+.ah-bar em { position: absolute; top: 4px; font: 800 13px/18px var(--app); font-style: normal; white-space: nowrap }
+.ah-ax { display: grid; grid-template-columns: 34px minmax(0, 0.9fr) minmax(0, 1.4fr); gap: 12px; font: 600 12px var(--app); color: var(--muted); margin-bottom: 2px }
+.ah-ax > div:last-child { display: flex; justify-content: space-between }
+.ah-db { position: relative; height: 26px } .ah-db::before { content: ""; position: absolute; left: 0; right: 0; top: 12px; height: 2px; background: var(--raise); border-radius: 2px }
+.ah-db::after { content: ""; position: absolute; left: 50%; top: 6px; height: 14px; width: 1.5px; background: var(--line) }
+.ah-db i { position: absolute; top: 11px; height: 4px; border-radius: 2px } .ah-db b { position: absolute; top: 7px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; z-index: 1 } .ah-db b.o { background: var(--surface); border: 2px solid var(--muted) }
+.ah-db em { position: absolute; top: 4px; font: 800 13px/18px var(--app); font-style: normal; white-space: nowrap }
+@media (max-width: 480px) { .ah-mv, .ah-ax { grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr); gap: 10px } .ah-mv .ah-bdg { --s: 30px !important } .ah-mv .n b { font-size: 14px } .ah-bar em, .ah-db em { font-size: 12px } }
 .ah-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; height: 150px; margin: 16px 0 4px }
 .ah-days .d { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 2px } .ah-days .d i { display: block; width: min(100%, 46px); border-radius: 8px 8px 2px 2px } .ah-days .d i + i { border-radius: 2px }
 .ah-days .d span { font: 600 11.5px var(--app); color: var(--muted); text-align: center; margin-top: 6px } .ah-days .d em { font: 700 11.5px var(--app); font-style: normal; text-align: center; color: var(--ink) }
@@ -614,6 +617,59 @@ nav a svg { display: none }
 .btcmp .none { color: var(--muted); font-size: 13px }
 .btcmp .seemore { border: 0; background: none; padding: 5px 0 0; font: 600 12px var(--body); color: var(--cool); cursor: pointer } .btcmp .extra { border-top: 1px solid var(--line) } .btcmp li .r b { font-weight: 600 } .btcmp li .r .up { color: var(--good) } .btcmp li .r .dn { color: var(--bad) }
 .bbchamps { margin: 4px 0 12px } .bbchamps tr.on td { background: var(--accent-soft) } .bbchamps .bbuse { padding: 4px 10px; font-size: 12px }
+
+/* ==== theme-2027: modern app look, site-wide ==== */
+:root { --display: "Plus Jakarta Sans", "Public Sans", system-ui, sans-serif; --body: "Plus Jakarta Sans", "Public Sans", system-ui, sans-serif; --mono: "Plus Jakarta Sans", "Public Sans", system-ui, sans-serif; --r: 18px }
+body { font-size: 14.5px; font-variant-numeric: tabular-nums }
+h2 { font: 800 clamp(28px, 4vw, 40px)/1.08 var(--display); text-transform: none; letter-spacing: -.015em }
+h3, .card h3 { font: 800 19px/1.2 var(--display); text-transform: none; letter-spacing: -.005em }
+.card h3 a { font: 600 14px var(--body) }
+h4 { text-transform: none !important; letter-spacing: 0 !important }
+.lede { font-size: 15.5px; line-height: 1.55 }
+/* header: brand in sentence case, tabs as pills */
+.brand { font: 800 25px/1 var(--display); text-transform: none; letter-spacing: -.02em }
+@media (min-width: 641px) {
+  nav { gap: 4px; padding-bottom: 10px }
+  nav a { font: 700 15px/1 var(--display); text-transform: none; letter-spacing: 0; border: 0 !important; border-radius: 999px; padding: 10px 16px }
+  nav a[aria-current="page"] { background: rgba(255,255,255,.13); color: var(--hdr-ink) } }
+@media (max-width: 640px) {
+  nav a { font: 700 11.5px/1 var(--body); border-radius: 14px } nav a[aria-current="page"] { color: var(--accent); background: var(--accent-soft) }
+  h2 { font-size: 30px } }
+.stamp .chip { border-radius: 999px; padding: 3px 10px }
+.gsearch input { border-radius: 999px 0 0 999px; min-height: 40px; padding: 0 16px; font-size: 14px }
+.gsearch button { border-radius: 0 999px 999px 0; padding: 0 16px }
+/* cards and surfaces */
+.card, .tile, .chart, .race, .mc, .summary, .th { border: 0; border-radius: var(--r); box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.06) }
+.card { padding: 18px }
+.scroll { border: 0; border-radius: var(--r); box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.06) }
+.card .scroll, .cfgrid .scroll { box-shadow: none }
+:root[data-theme="dark"] :is(.card, .tile, .chart, .race, .mc, .summary, .th, .scroll) { box-shadow: none; border: 1px solid var(--line) }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.card, .tile, .chart, .race, .mc, .summary, .th, .scroll) { box-shadow: none; border: 1px solid var(--line) } }
+.card .scroll { border: 0 !important }
+.tile { padding: 14px 16px } .tile .k { font: 600 12.5px var(--body); text-transform: none; letter-spacing: 0 } .tile .v { font: 800 28px/1.1 var(--display); letter-spacing: -.02em }
+.th h2 { font-size: clamp(30px, 4.5vw, 44px) }
+/* controls */
+.seg { border: 0; background: var(--raise); border-radius: 999px; padding: 4px; gap: 2px; overflow: visible }
+.seg button { border-radius: 999px; min-height: 36px; padding: 0 14px; font: 700 13.5px var(--body) }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.14) }
+.tbtn, .more { border-radius: 999px; min-height: 40px; padding: 0 18px; font: 700 14px var(--body) }
+.tbtn[aria-pressed="true"] { background: var(--ink); color: var(--surface) }
+input[type=search], select, .pred-in input { border-radius: 999px; min-height: 40px; padding: 0 16px; font-size: 14.5px }
+.chip { border-radius: 999px; padding: 3px 10px; font-weight: 600 }
+.subnav { border: 0; gap: 6px; margin-bottom: 18px }
+.subnav a { border: 0; border-radius: 999px; padding: 9px 16px; font: 700 14px var(--body); background: var(--surface); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line) }
+.subnav a[aria-current="page"] { background: var(--ink); color: var(--surface); box-shadow: none }
+/* tables: sentence-case headers, roomier rows */
+th { font: 700 12px/1.25 var(--body); text-transform: none; letter-spacing: 0; color: var(--muted) }
+th, td { padding: 9px 12px }
+.heat { font: 600 13px var(--body); border-radius: 999px; padding: 3px 9px }
+/* labels that used tracked capitals */
+.cfsum .k, .cfk, .path .k, .bfl-rh, .bfc .k, .cfbr .col > .k, .cfbr .g .hd, .race-h, .homehead .cap { text-transform: none !important; letter-spacing: 0 !important }
+.cfsum .k, .path .k { font-size: 12.5px }
+.cfsub { font-size: 24px; letter-spacing: -.01em; text-transform: none }
+/* team markers: round dots in place of thin color strips (brackets keep their strips) */
+.tc { width: 10px; height: 10px; border-radius: 50%; vertical-align: 0; margin-right: 8px; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 10%, transparent) }
+.bs .tc { margin-right: 4px }
 </style>
 
 <header>
@@ -659,7 +715,7 @@ nav a svg { display: none }
   </section>
 
   <section class="view" id="v-ratings" hidden>
-    <h2>Team Ratings</h2>
+    <h2>Team ratings</h2>
     <p class="lede">How many points per 100 possessions each team would beat an average D1 team by on a neutral court. Built from this season's results, starting from a preseason estimate based on who is playing that fades as games pile up.</p>
     <div class="movers" id="r-movers"></div>
     <div class="tools">
@@ -699,7 +755,7 @@ nav a svg { display: none }
   </section>
 
   <section class="view" id="v-field" hidden>
-    <h2>Projected Field</h2>
+    <h2>Projected field</h2>
     <div id="mf" hidden>
       <p class="lede" id="mf-lede"></p>
       <div class="tools">
@@ -763,7 +819,7 @@ nav a svg { display: none }
   </section>
 
   <section class="view" id="v-trends" hidden>
-    <h2>Title Odds Over Time</h2>
+    <h2>Title odds over time</h2>
     <p class="lede">Title odds after each update.</p>
     <details class="how" style="margin:-8px 0 12px"><summary>About jumps in the lines</summary><p class="note">Each update adds a point. Lines show the teams with the best current title odds. From Nov 13 on, title odds account for every possible field and draw; earlier points assumed one projected bracket, and the method changed on Nov 12 and 13, so steps on those dates come from the model, not the teams. On Nov 16 the preseason prior was made lighter and home court slightly smaller (better predictions in backtests on six seasons); that moved ratings by about half a point on average and title odds by under a point. On Nov 18 the preseason starting point began using player ratings (who is playing, from last season's opponent-adjusted player ratings, freshmen by recruiting rank), which moved ratings by about 0.8 points on average.</p></details>
     <div class="chart" id="chart"></div>
@@ -1283,12 +1339,14 @@ nav a svg { display: none }
     // movers
     const rk = r => r.prev_rank == null ? `#${r.rank}` : r.prev_rank === r.rank ? `#${r.rank}` : `#${r.prev_rank} → #${r.rank}`;
     const mr = [...M.up, ...M.dn], mx = Math.max(0.5, ...mr.map(r => Math.abs(M.d(r))));
-    const mvRows = AH_MV === "rating" ? mr.map(r => { const d = M.d(r), w = Math.abs(d) / mx * 50, c = ahC(r);
+    const mvRows = AH_MV === "rating" ? mr.map(r => { const d = M.d(r), w = Math.abs(d) / mx * 36, up = d >= 0, col = up ? "var(--good)" : "var(--bad)";
         return `<div class="ah-mv">${ahB(r)}<div class="n"><b>${tl(r.id, esc(r.name))}</b><span>${rk(r)}</span></div>
-          <div class="viz"><div class="ah-div" title="${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} points"><i style="${d >= 0 ? `left:50%` : `right:50%`};width:${w}%;background:${d >= 0 ? "var(--good)" : "var(--bad)"}"></i></div>${ahSpark(ahNr(r.id, 14), c, 22)}</div><div class="rt">${ahD(d)}</div></div>`; })
-      : [...M.fup, ...M.fdn].map(t => { const r = T[t.id], a = t.prev * 100, b = t.p * 100, up = b >= a, c = up ? "var(--good)" : "var(--bad)";
+          <div class="ah-bar" role="img" aria-label="${up ? "up" : "down"} ${Math.abs(d).toFixed(1)} points"><i style="${up ? "left" : "right"}:50%;width:${w}%;background:${col}"></i><em style="${up ? "left" : "right"}:calc(50% + ${w}% + 6px);color:${col}">${up ? "+" : "−"}${Math.abs(d).toFixed(1)}</em></div></div>`; })
+      : [...M.fup, ...M.fdn].map(t => { const r = T[t.id], a = t.prev * 100, b = t.p * 100, up = b >= a, col = up ? "var(--good)" : "var(--bad)", dv = Math.round(b - a);
         return `<div class="ah-mv">${ahB(r)}<div class="n"><b>${tl(t.id, esc(r.name))}</b><span>${pct(t.prev)} → ${pct(t.p)}</span></div>
-          <div class="viz"><div class="ah-db" title="Chance to make the field: ${pct(t.prev)} → ${pct(t.p)}"><i style="left:${Math.min(a, b)}%;width:${Math.abs(b - a)}%;background:${c}"></i><b class="o" style="left:${a}%"></b><b style="left:${b}%;background:${c}"></b></div></div><div class="rt">${ahD(M.fd(t) * 100, "")}</div></div>`; });
+          <div class="ah-db" role="img" aria-label="Chance to make the field ${pct(t.prev)} to ${pct(t.p)}"><i style="left:${Math.min(a, b)}%;width:${Math.abs(b - a)}%;background:${col}"></i><b class="o" style="left:${a}%"></b><b style="left:${b}%;background:${col}"></b>
+          <em style="${b > 80 ? `right:calc(${100 - Math.min(a, b)}% + 10px)` : `left:calc(${Math.max(a, b)}% + 10px)`};color:${col}">${dv > 0 ? "+" : "−"}${Math.abs(dv)}</em></div></div>`; });
+    const mvAxis = AH_MV === "rating" ? `<div class="ah-ax"><div></div><div></div><div><span>← falling</span><span>rising →</span></div></div>` : `<div class="ah-ax"><div></div><div></div><div><span>0%</span><span>50%</span><span>100%</span></div></div>`;
     // week in review
     const K = D.tracker, G = K && K.id ? K.id.map((id, i) => ({ d: K.d[i], h: K.h[i], a: K.a[i], p: K.p[i], m: K.m[i], hs: K.hs[i], as: K.as[i], rh: K.rh ? K.rh[i] : null, ra: K.ra ? K.ra[i] : null })).filter(g => g.hs != null && g.as != null && g.hs !== g.as) : [];
     let review = "";
@@ -1312,7 +1370,7 @@ nav a svg { display: none }
       <div class="ah-cols">
         <div class="ah-sec"><div class="hd"><h3>Best games this week</h3><a href="#games">All games →</a></div>${games ? `<div class="ah-games">${games}</div>` : '<p class="note">No games in the next week.</p>'}</div>
         <div class="ah-sec"><div class="hd"><h3>Biggest movers</h3><div class="ah-seg" role="group" aria-label="Movers"><button id="ah-mv-r" aria-pressed="${AH_MV === "rating"}">Rating</button><button id="ah-mv-f" aria-pressed="${AH_MV === "field"}">NCAA odds</button></div></div>
-          <div class="ah-card"><div class="ah-list">${mvRows.join("") || '<p class="note" style="margin:0">Appears after the next update.</p>'}</div>${M.since ? `<p class="note" style="margin:8px 0 0">Since the ${fmtD(M.since)} update.</p>` : ""}</div></div>
+          <div class="ah-card">${mvRows.length ? mvAxis : ""}<div class="ah-list ah-mvl">${mvRows.join("") || '<p class="note" style="margin:0">Appears after the next update.</p>'}</div>${M.since ? `<p class="note" style="margin:8px 0 0">${AH_MV === "rating" ? "Change in net rating (points)" : "Chance to make the NCAA field: hollow dot before, filled dot now"} since the ${fmtD(M.since)} update.</p>` : ""}</div></div>
       </div>
       ${review ? `<div class="ah-sec"><div class="hd"><h3>Week in review</h3><a href="#model/accuracy">Model accuracy →</a></div>${review}</div>` : ""}`;
     const hs = $("#h-season"); if (hs && hs.innerHTML.trim()) $("#ah-season").appendChild(hs), hs.style.display = "block";
