@@ -108,6 +108,13 @@ td.num { font-family: var(--mono); font-size: 13px }
 .cfrace th { font-size: 11px } .cfrace td.l, .cfrace th.l { padding-left: 0 }
 .cfbx .bs .pc { font: 500 10px var(--mono); color: var(--muted); margin-left: auto; padding-left: 3px; flex: none }
 .cfbx .bfc .cn { font-size: 18px }
+.cfsub { font-size: 17px; letter-spacing: .07em; margin: 26px 0 10px }
+#cf-str { display: grid; gap: 14px; margin-bottom: 8px }
+.cfstrip text { fill: var(--muted); font: 11px var(--body) } .cfstrip svg { width: 100%; height: auto; display: block }
+.cfstrip .lb { fill: var(--ink); font: 600 12px var(--body) } .cfstrip .lv { font: 500 11px var(--mono) }
+@media (max-width: 560px) { .cfstrip .lb { font-size: 11px } .cfstrip .lv { font-size: 10px } }
+.cfstrip .rw { cursor: pointer } .cfstrip .rw:hover rect.bg { fill: var(--raise) }
+#cf-out th[data-k] { cursor: pointer } #cf-out tbody tr { cursor: pointer } #cf-out tbody tr:hover td { background: var(--raise) } #cf-out tr.sel td { background: var(--raise) }
 /* Bracket */
 .summary { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: baseline; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px }
 .summary .k { font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
@@ -723,7 +730,7 @@ nav a svg { display: none }
     $("#km-lede").insertAdjacentHTML("afterend", '<p class="morehow"><a href="#teams/compare">Compare any two teams, with a prediction →</a></p>');
     // Teams: ratings + side-by-side comparison (the matchup predictor lives at the top of it)
     $("#v-ratings").insertAdjacentHTML("afterbegin", TEAMS);
-    $("#v-confs").insertAdjacentHTML("afterbegin", TEAMS + "<h2>Conference races</h2><p class=\"lede\">Who wins each league: the regular-season title, seeding and the projected bracket for the conference tournament, the tournament title (the automatic NCAA bid), the games that decide the race, and how many NCAA bids the league gets. From the same 2,000 simulated seasons as the projected records and the field.</p><div class=\"tools\"><select id=\"cf-sel\" aria-label=\"Conference\"></select></div><div id=\"cf-body\"></div><details class=\"how\"><summary>How to read this</summary><p class=\"note\">Every remaining scheduled game is played out 2,000 times with the current ratings, home court, players who are out, and how much ratings may still move before March. <b>Reg.-season title</b> = finish first in conference winning percentage, alone or tied; <b>Outright</b> = alone. <b>GB</b> = games behind the current leader. <b>Sched. left</b> ranks the remaining league schedule by the average rating of the opponents left (1 = hardest). <b>Seeds</b>: ties are broken by head-to-head record among the tied teams, then by team strength (a stand-in for the later steps, which differ by league: record against the top of the standings, NET and so on). <b>Conference tournaments</b> follow each league's own bracket for 2027 (byes, stepladders, reseeding, games on the higher seed's floor, a host team's home court), from league announcements or, where nothing new was announced, the 2026 bracket. Teams with a postseason ban are left out, and where a team that isn't NCAA-eligible wins, the bid goes where the league's rule sends it. <b>NCAA field</b> = make the 76-team field, automatically or at-large; a league's expected bids add those up, and the chips show the chance of each number of bids. Arrows show changes of 2 points or more since the previous daily update. A few league games missing from ESPN's schedule were added from the leagues' own schedules.</p></details>");
+    $("#v-confs").insertAdjacentHTML("afterbegin", TEAMS + "<h2>Conferences</h2><p class=\"lede\">How the leagues compare, then each league's race: the regular-season title, seeding and the projected bracket for the conference tournament, the tournament title (the automatic NCAA bid), the games that decide the race, and how many NCAA bids the league gets. From the same 2,000 simulated seasons as the projected records and the field.</p><div id=\"cf-str\"></div><h3 class=\"cfsub\">League detail</h3><div class=\"tools\"><select id=\"cf-sel\" aria-label=\"Conference\"></select></div><div id=\"cf-body\"></div><details class=\"how\"><summary>How to read this</summary><p class=\"note\">Every remaining scheduled game is played out 2,000 times with the current ratings, home court, players who are out, and how much ratings may still move before March. <b>Reg.-season title</b> = finish first in conference winning percentage, alone or tied; <b>Outright</b> = alone. <b>GB</b> = games behind the current leader. <b>Sched. left</b> ranks the remaining league schedule by the average rating of the opponents left (1 = hardest). <b>Seeds</b>: ties are broken by head-to-head record among the tied teams, then by team strength (a stand-in for the later steps, which differ by league: record against the top of the standings, NET and so on). <b>Conference tournaments</b> follow each league's own bracket for 2027 (byes, stepladders, reseeding, games on the higher seed's floor, a host team's home court), from league announcements or, where nothing new was announced, the 2026 bracket. Teams with a postseason ban are left out, and where a team that isn't NCAA-eligible wins, the bid goes where the league's rule sends it. <b>NCAA field</b> = make the 76-team field, automatically or at-large; a league's expected bids add those up, and the chips show the chance of each number of bids. Arrows show changes of 2 points or more since the previous daily update. A few league games missing from ESPN's schedule were added from the leagues' own schedules.</p></details>");
     $("#cf-sel").addEventListener("change", e => confSelect(e.target.value));
     const cv2 = $("#v-compare"); cv2.insertAdjacentHTML("afterbegin", TEAMS + '<h2>Compare teams</h2><p class="lede">Any two teams side by side, with the model\'s prediction for a game between them.</p>');
     const pred = $("#pa").closest(".card"); pred.querySelector("h3").textContent = "Head to head"; cv2.appendChild(pred);
@@ -928,6 +935,7 @@ nav a svg { display: none }
     const el = $("#cf-body"), C = D.conferences;
     if (!C || !C.length) { el.innerHTML = '<p class="empty">Conference races appear after the next daily update.</p>'; return; }
     if (!CONF_SEL || !C.some(c => c.id === CONF_SEL)) CONF_SEL = confDefault();
+    confStrength();
     const sel = $("#cf-sel");
     if (!sel.options.length) sel.innerHTML = [...C].sort((a, b) => a.name.localeCompare(b.name)).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
     sel.value = CONF_SEL;
@@ -1036,6 +1044,70 @@ nav a svg { display: none }
       <p class="note" style="margin:-4px 0 0">Today's likeliest seeds on the league's own bracket${c.size < c.n ? ` (top ${c.size} of ${c.n} teams)` : ""}. Later rounds show each spot's likeliest team and its chance to get there; bold = projected winner.${rs.length ? ` The league reseeds after ${rs.map(rname).join(" and ")}, so later pairings follow who is left.` : ""}${home ? " The higher seed hosts the campus-site games." : ""}${src ? " " + esc(src) + "." : ""}</p>
       <div class="bfwrap cfbx"><div class="bfscroll"><div class="bfull" style="width:${W}px;height:${H}px"><svg class="bfl" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${paths}</svg>${labels}${boxes}</div></div></div>
       <p class="note" style="margin:6px 0 0">Champion odds are for this exact bracket; the table's <b>Tourney title</b> covers every simulated seeding. ${F.season ? `Format: ${esc(F.season)}${F.conf ? ` (${esc(F.conf)} confidence)` : ""}.` : F.generic ? "Format: standard bracket (no league format on file)." : ""}</p></div>`;
+  }
+  // ---- Conference strength (Jan 1, 2027): league-vs-league. Ratings from D.ratings; history from D.history[].nr (daily since Nov 17)
+  let CS_M = "avg", CS_SORT = "nw", CS_ASC = false, CS_PICK = null, CS_ALL = false;
+  const CS_LAB = { avg: "Average", top5: "Top-5 average", med: "Median" };
+  const csStat = (v, m) => { if (!v.length) return null; const a = [...v].sort((x, y) => y - x);
+    return m === "top5" ? a.slice(0, 5).reduce((s, x) => s + x, 0) / Math.min(5, a.length) : m === "med" ? (a.length % 2 ? a[(a.length - 1) >> 1] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2) : a.reduce((s, x) => s + x, 0) / a.length; };
+  function confStrength() {
+    const el = $("#cf-str"), C = D.conferences; if (!el || !C) return;
+    const mem = {}; C.forEach(c => mem[c.name] = D.ratings.filter(r => r.conf === c.name));
+    const L = C.map(c => { const v = mem[c.name].map(r => r.net); return { c, v, avg: csStat(v, "avg"), top5: csStat(v, "top5"), med: csStat(v, "med") }; });
+    L.sort((a, b) => b[CS_M] - a[CS_M]);
+    const rankAvg = {}; [...L].sort((a, b) => b.avg - a.avg).forEach((x, i) => rankAvg[x.c.id] = i + 1);
+    // strip chart
+    const Wd = Math.max(320, Math.min(1140, ($("#cf-str").clientWidth || 900) - 34)), narrow = Wd < 560, LW = narrow ? 124 : 150, RH = narrow ? 20 : 22, T = 22, B = 8;
+    const all = D.ratings.map(r => r.net), lo = Math.floor(Math.min(...all) / 10) * 10, hi = Math.ceil(Math.max(...all) / 10) * 10;
+    const H = T + L.length * RH + B, x = v => LW + (v - lo) / (hi - lo) * (Wd - LW - 10);
+    let g = "";
+    for (let v = lo; v <= hi; v += 10) g += `<line x1="${x(v)}" x2="${x(v)}" y1="${T - 6}" y2="${H - B}" stroke="var(--line)"${v === 0 ? "" : ' stroke-dasharray="2 3"'}/><text x="${x(v)}" y="${T - 10}" text-anchor="middle">${v > 0 ? "+" + v : v}</text>`;
+    L.forEach((l, i) => { const y = T + i * RH, cy = y + RH / 2, sel = l.c.id === CONF_SEL;
+      g += `<g class="rw" data-c="${esc(l.c.id)}"><rect class="bg" x="0" y="${y}" width="${Wd}" height="${RH}" fill="${sel ? "var(--raise)" : "transparent"}" rx="4"/>`;
+      g += `<text class="lb" x="4" y="${cy + 4}">${esc(l.c.name)}</text><text class="lv" x="${LW - 8}" y="${cy + 4}" text-anchor="end">${sgn(l[CS_M])}</text>`;
+      mem[l.c.name].forEach(r => g += `<circle cx="${x(r.net)}" cy="${cy}" r="${narrow ? 3 : 3.6}" fill="${COL[r.id] || "var(--muted)"}" fill-opacity=".8" stroke="var(--surface)" stroke-width=".8"><title>${esc(r.name)} ${sgn(r.net)} (#${r.rank})</title></circle>`);
+      g += `<line x1="${x(l[CS_M])}" x2="${x(l[CS_M])}" y1="${cy - 8}" y2="${cy + 8}" stroke="var(--ink)" stroke-width="2.4" stroke-linecap="round"/></g>`; });
+    // tournament outlook table
+    const okey = l => CS_SORT === "name" ? l.c.name : CS_SORT === "avg" ? l.avg : l.c[CS_SORT] ?? 0;
+    const O = [...L].sort((a, b) => { const p = okey(a), q = okey(b); return (typeof p === "string" ? p.localeCompare(q) : p - q) * (CS_ASC ? 1 : -1) || b.avg - a.avg; });
+    const oc = [["name", "League", "l"], ["avg", "Avg. rating", ""], ["bids", "NCAA bids", ""], ["nw", "NCAA wins", ""], ["f4", "Final Four teams", ""], ["tt", "Title", ""]];
+    const otit = { avg: "Average net rating of the league's teams (rank among leagues)", bids: "Expected NCAA tournament bids", nw: "Expected NCAA tournament wins, from the round of 64 on", f4: "Expected number of Final Four teams", tt: "Chance a league team wins the national title" };
+    el.innerHTML = `<div class="card"><div class="cfhead"><h3>Conference strength</h3><div class="seg" role="group" aria-label="Measure">${Object.entries(CS_LAB).map(([k, t]) => `<button data-m="${k}" aria-pressed="${CS_M === k}">${t}</button>`).join("")}</div></div>
+        <p class="note" style="margin:-2px 0 8px">Every team's net rating, one row per league, sorted by the ${CS_LAB[CS_M].toLowerCase()} (black tick). Hover a dot for the team; tap a league for its detail below.</p>
+        <div class="cfstrip"><svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Team ratings by conference">${g}</svg></div></div>
+      <div class="card"><h3>Tournament outlook</h3><div class="scroll" style="border:0"><table id="cf-out"><thead><tr>${oc.map(([k, t, cl]) => `<th class="${cl}" data-k="${k}" title="${esc(otit[k] || "")}"${k === CS_SORT ? ` aria-sort="${CS_ASC ? "ascending" : "descending"}"` : ""}>${t}</th>`).join("")}</tr></thead>
+        <tbody>${(CS_ALL ? O : O.slice(0, 10)).map(l => `<tr data-c="${esc(l.c.id)}" class="${l.c.id === CONF_SEL ? "sel" : ""}"><td class="l"><b>${esc(l.c.name)}</b></td><td class="num">${sgn(l.avg)} <span class="conf">${rankAvg[l.c.id]}</span></td>
+          <td class="num">${l.c.bids.toFixed(1)}</td><td class="num">${l.c.nw == null ? "–" : l.c.nw.toFixed(1)}</td><td class="num">${l.c.f4 == null ? "–" : l.c.f4 < 0.005 ? "<0.01" : l.c.f4.toFixed(2)}</td><td class="num">${l.c.tt == null ? "–" : heat(l.c.tt)}</td></tr>`).join("")}</tbody></table></div>
+        <button class="more" id="cs-all">${CS_ALL ? "Show top 10" : `Show all ${O.length} leagues`}</button>
+        <p class="note" style="margin:6px 0 0">From 2,000 simulated seasons, each with its own field and 50 tournaments. NCAA wins count games won from the round of 64 on (a title run is 6).</p></div>
+      <div class="card"><div class="cfhead"><h3>Strength over time</h3><span class="note" style="margin:0">${CS_LAB[CS_M]} rating, today's league members</span></div><div id="cs-chart" class="cfchart"></div><div class="cfpick" id="cs-pick"></div></div>`;
+    el.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { CS_M = b.dataset.m; confStrength(); }));
+    $("#cs-all").addEventListener("click", () => { CS_ALL = !CS_ALL; confStrength(); });
+    const go = id => { confSelect(id); $("#cf-sel").scrollIntoView({ behavior: "smooth", block: "start" }); };
+    el.querySelectorAll(".cfstrip .rw, #cf-out tbody tr").forEach(r => r.addEventListener("click", () => go(r.dataset.c)));
+    el.querySelectorAll("#cf-out th[data-k]").forEach(th => th.addEventListener("click", () => { const k = th.dataset.k; CS_ASC = k === CS_SORT ? !CS_ASC : k === "name"; CS_SORT = k; confStrength(); }));
+    csChart(L, mem);
+  }
+  function csChart(L, mem) {
+    const el = $("#cs-chart"); if (!el) return;
+    const H = (D.history || []).filter(h => h.nr), n = H.length; if (!n) { el.innerHTML = '<p class="note">Fills in as updates add points.</p>'; return; }
+    if (!CS_PICK) CS_PICK = [...L].sort((a, b) => b.avg - a.avg).slice(0, 6).map(l => l.c.id);
+    const cols = ["var(--accent)", "var(--cool)", "var(--good)", "var(--bad)", "#8a63c7", "#b8860b", "#2a9d8f", "#888f9c"], colOf = id => cols[CS_PICK.indexOf(id) % cols.length];
+    const S = {}; L.forEach(l => S[l.c.id] = H.map(h => csStat(mem[l.c.name].map(r => h.nr[r.id]).filter(v => v != null), CS_M)));
+    const vals = CS_PICK.flatMap(id => S[id] || []).filter(v => v != null); if (!vals.length) { el.innerHTML = ""; return; }
+    const W = Math.max(280, Math.min(1100, (el.clientWidth || 760) - 4)), Hh = W < 520 ? 220 : 260, Lm = 46, Rr = 14, T = 12, B = 28;
+    const lo = Math.floor(Math.min(...vals) / 5) * 5, hi = Math.ceil(Math.max(...vals) / 5) * 5 || 5;
+    const x = i => n === 1 ? (Lm + W - Rr) / 2 : Lm + i * (W - Lm - Rr) / (n - 1), y = v => T + (1 - (v - lo) / (hi - lo || 1)) * (Hh - T - B);
+    let g = ""; for (let v = lo; v <= hi + 1e-9; v += 5) g += `<line x1="${Lm}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${Lm - 6}" y="${y(v) + 4}" text-anchor="end">${v > 0 ? "+" + v : v}</text>`;
+    H.forEach((h, i) => { if (n <= 10 || i % Math.ceil(n / 7) === 0 || i === n - 1) g += `<text x="${x(i)}" y="${Hh - 8}" text-anchor="middle">${esc(h.date.slice(5))}</text>`; });
+    CS_PICK.forEach(id => { const v = S[id]; if (!v) return; const pts = v.map((z, i) => z == null ? null : [x(i), y(z)]).filter(Boolean), col = colOf(id);
+      if (pts.length > 1) g += `<polyline fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
+      const lp = pts[pts.length - 1]; if (lp) g += `<circle cx="${lp[0]}" cy="${lp[1]}" r="4" fill="${col}"/>`; });
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Conference ratings over time">${g}</svg>`;
+    $("#cs-pick").innerHTML = [...L].map(l => { const on = CS_PICK.includes(l.c.id);
+      return `<button data-id="${esc(l.c.id)}" aria-pressed="${on}" style="--c:${on ? colOf(l.c.id) : "var(--line)"}">${on ? `<span class="sw" style="background:${colOf(l.c.id)}"></span>` : ""}${esc(l.c.name)} ${sgn(l[CS_M])}</button>`; }).join("");
+    $("#cs-pick").querySelectorAll("button").forEach(b => b.addEventListener("click", () => { const id = b.dataset.id;
+      if (CS_PICK.includes(id)) CS_PICK.splice(CS_PICK.indexOf(id), 1); else { CS_PICK.push(id); if (CS_PICK.length > cols.length) CS_PICK.shift(); } csChart(L, mem); }));
   }
   function confChart() {
     const el = $("#cf-chart"); if (!el || !D.conferences) return;
@@ -2010,7 +2082,7 @@ nav a svg { display: none }
     d.ratings.forEach(r => { NAMEID[r.name] = r.id; if (r.col) { COL[r.id] = r.col; COL[r.name] = r.col; } });
     race(); home(); protoHome(); accuracy(); ratings(); matchups(); modelField(); field(); trends();
     route();
-    let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { trends(); if (!$("#v-confs").hidden) confChart(); if (D && D.field_model && $("#cinder").clientWidth && Math.abs($("#cinder").clientWidth - 32 - cwW) > 40) cinderella(); }, 150); });
+    let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { trends(); if (!$("#v-confs").hidden) { confChart(); confStrength(); } if (D && D.field_model && $("#cinder").clientWidth && Math.abs($("#cinder").clientWidth - 32 - cwW) > 40) cinderella(); }, 150); });
   }).catch(() => { $("#stamp").textContent = "The latest data could not be loaded. Refresh the page to try again."; });
 })();
 </script>
