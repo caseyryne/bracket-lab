@@ -226,6 +226,7 @@ td.num { font-family: var(--mono); font-size: 13px }
 @media (max-width: 560px) { .sched.wimode .qc { display: none } .wi3 button { min-width: 26px; padding: 0 6px } .wi3 button[data-v=""] { min-width: 38px } .sched.wimode .gr { grid-template-columns: 44px 22px minmax(0, 1fr) auto !important } }
 /* ---- animations (Jan 1, 2027); everything sits under no-preference ---- */
 :is(.tile .v, .ah-tc .big, .ah-stat b, .ah-hero .sc, .cfsum .v, .bl-n) { font-variant-numeric: tabular-nums }
+#bb-tiles { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)) } #bb-tiles .tile { min-width: 0 } #bb-tiles .tile .v { overflow-wrap: anywhere } #bb-tiles .tile .v small { font-size: .55em; font-weight: 700; color: var(--muted); margin-right: 4px; vertical-align: .2em }
 @media (prefers-reduced-motion: no-preference) {
   :is(button, .ah-pill, .tbtn, .more, nav a, .subnav a, .ah-tc, .cfpick button) { transition: transform .12s ease, background-color .18s ease, color .18s ease, box-shadow .18s ease, border-color .18s ease }
   :is(button, .ah-pill, .tbtn, .more, nav a, .subnav a, .cfpick button):active { transform: scale(.95) }
@@ -1474,15 +1475,15 @@ header { border-bottom: 1px solid var(--hdr-line) }
   function blCount(el, from = null, dur = 550) {
     const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []; let n;
     while ((n = tw.nextNode())) { if (n.parentElement.closest(".wid, .ah-ch")) continue; if (/\d/.test(n.nodeValue)) nodes.push(n); }
-    nodes.slice(0, 1).forEach((t, ti) => { const dst = t.nodeValue, P = dst.split(/(\d+(?:\.\d+)?)/); if (P.length < 2) return;
-      const F = from && from[ti] != null ? from[ti].split(/(\d+(?:\.\d+)?)/) : null, same = F && F.length === P.length;
+    nodes.slice(0, 1).forEach((t, ti) => { const dst = t.nodeValue, P = dst.split(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/); if (P.length < 2) return;
+      const F = from && from[ti] != null ? from[ti].split(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)/) : null, same = F && F.length === P.length;
       if (same && F.join("") === dst) return;
       if (from && !same) return;   // What if: nothing comparable to roll from, show the new value as is
       if (same) { const sp = document.createElement("span"); sp.className = "bl-n"; t.replaceWith(sp); sp.appendChild(t);   // fixed-width slot: no reflow while rolling
         const w1 = sp.getBoundingClientRect().width; t.nodeValue = F.join(""); const w0 = sp.getBoundingClientRect().width; t.nodeValue = dst; sp.style.minWidth = Math.ceil(Math.max(w0, w1)) + "px"; }
       const t0 = performance.now();
-      const step = now => { const f = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - f, 3);
-        t.nodeValue = P.map((p, i) => { if (i % 2 === 0) return p; const a = same ? parseFloat(F[i]) : 0, b = parseFloat(p), v = a + (b - a) * e, dp = (p.split(".")[1] || "").length; return dp ? v.toFixed(dp) : String(Math.round(v)); }).join("");
+      const step = now => { const f = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - f, 3);
+        t.nodeValue = P.map((p, i) => { if (i % 2 === 0) return p; const num = x => parseFloat(x.replace(/,/g, "")), a = same ? num(F[i]) : 0, b = num(p), v = a + (b - a) * e, dp = (p.split(".")[1] || "").length; return p.includes(",") ? Math.round(v).toLocaleString("en-US") : dp ? v.toFixed(dp) : String(Math.round(v)); }).join("");
         if (f < 1 && t.isConnected) requestAnimationFrame(step); else t.nodeValue = dst; };
       requestAnimationFrame(step); });
   }
@@ -2345,11 +2346,13 @@ header { border-bottom: 1px solid var(--hdr-line) }
     const tc = done ? topChance(P.picks, P, q) : null, qs = `top ${Math.round(q * 100)}%`, pa = pubAdv();
     const tile = (k, v, s) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
     const cutTxt = tc ? Math.round(tc.cut * (CUT_ADJ[q] || 1.07) / 10) * 10 : null;
+    const bbOld = [...document.querySelectorAll("#bb-tiles .tile .v")].map(blTexts);
     $("#bb-tiles").innerHTML = tile("Expected finish", done ? `Top ${finishTop()}%` : "–", done ? "about, on average, among brackets like the public's" : `finish all 63 picks · ${made} made`) +
-      tile(`Chance of the ${qs}`, tc ? qRange(tc.p, q) : "–", tc ? `a random bracket: ${Math.round(q * 100)}% · a rough range, not a promise` : "") +
+      tile(`Chance of the ${qs}`, tc ? String(qRange(tc.p, q)).replace(/^about /, "<small>about</small>") : "–", tc ? `a random bracket: ${Math.round(q * 100)}% · a rough range, not a promise` : "") +
       tile("Ceiling", tc ? `${Math.round(tc.hi).toLocaleString()} pts` : "–", tc ? `in a good year (best 1 in 10) · the ${qs} usually needs about ${cutTxt.toLocaleString()}, and it swings a lot by year` : "") +
       tile("Champion", champ ? esc(champ.name) : "–", champ ? `${champ.seed} seed · ${pct(BB.pw[62][champ.i])} to win it all · picked by ${pct(pa[62][champ.i])} of the public · ${ups} upset${ups === 1 ? "" : "s"}` : "not picked yet");
     bbChamps(P, q);
+    if (!RM && bbOld.length) document.querySelectorAll("#bb-tiles .tile .v").forEach((x, i) => bbOld[i] && blCount(x, bbOld[i], 420));
     const pre = BB.src.startsWith("sim:") && D.meta.field_samples === "committee_noise" ? `The model's projected field re-seeded with the scatter the committee model shows on real résumés (about ${D.meta.seed_sd || 1.4} seed lines), so seeds don't line up with ratings as neatly as in the averaged projection. Same teams, same automatic bids, today's ratings; ${D.field_samples.length} versions per update. A new draw starts a fresh bracket.` : BB.src.startsWith("sim:") ? `One of ${D.field_samples.length} simulated March brackets from this update: each comes from one simulated season's results, résumés and committee seeding, so seeds don't line up with ratings as neatly as in the model's projected field (which averages over every season). Games are played with that season's Selection Sunday ratings, so a team seeded below its rating here really is underseeded in that season. A new draw starts a fresh bracket.` : BB.src === "bt" ? `Field, seeds and regions from ${esc(D.bracketology.source || "the bracketology")}${D.bracketology.date ? ` (${esc(D.bracketology.date)})` : ""}. Win odds still come from the model's ratings, so upset flags show where that bracketology seeds teams differently from the model. Picks for this field are kept separately.` : D.meta.bracket_source === "model" ? "Until Selection Sunday this uses the model's projected bracket, which changes with each update." : "";
     const opn = BB.slots.some(sl => sl.teams.length > 1) ? "Odds treat the opening-round winners marked * as already in the round of 64, as in bracket challenges that lock after the opening round; ⇄ switches a winner and re-runs the odds." : "";
     $("#bb-note").innerHTML = [pre, opn, dropped ? `${dropped} saved pick${dropped > 1 ? "s were" : " was"} cleared because the projected bracket changed.` : "",
