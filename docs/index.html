@@ -246,6 +246,33 @@ td.num { font-family: var(--mono); font-size: 13px }
   .anim :is(.chart, .cfchart, .spark) circle { animation: bl-fade .3s .7s both }
   .anim .cfstrip circle { animation: bl-fade .45s both }
 }
+/* ---- game pages (Jan 1, 2027) ---- */
+:root { --app: var(--body) }
+[data-g] { cursor: pointer } .ah-gc[data-g]:hover, article.mc[data-g]:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cool) 40%, transparent), 0 8px 24px rgba(16,24,40,.08) }
+.gblink { font: 700 13px var(--body); color: var(--cool); text-decoration: none; white-space: nowrap }
+#gm { display: grid; gap: 16px } #gm > * { min-width: 0 }
+#gm .ah-hero .res { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.18); font: 700 13px var(--body) }
+.gcols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start } @media (max-width: 860px) { .gcols { grid-template-columns: minmax(0, 1fr) } }
+.gsub { font-size: 13px; color: var(--muted); margin: -6px 0 12px }
+.gedge { display: grid; gap: 14px }
+.gedge .ln { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center }
+.gedge .ln .t { font-weight: 700; font-size: 14.5px } .gedge .ln .t small { font-weight: 500; color: var(--muted); margin-left: 6px }
+.gedge .ln .v { font: 800 18px var(--body) }
+.gbar { grid-column: 1 / -1; position: relative; height: 12px; background: var(--raise); border-radius: 999px; overflow: hidden }
+.gbar i { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px }
+.gkv { display: flex; flex-wrap: wrap; gap: 8px } .gkv > div { background: var(--raise); border-radius: 12px; padding: 8px 12px; min-width: 0 } .gkv b { display: block; font: 800 17px var(--body) } .gkv span { font-size: 12px; color: var(--muted) }
+.gdist text { fill: var(--muted); font: 11px var(--body) } .gdist svg { width: 100%; height: auto; display: block }
+.gst { width: 100%; border-collapse: collapse } .gst th, .gst td { padding: 8px 6px; border-bottom: 1px solid var(--line); background: none; position: static }
+.gst td.l b { font-weight: 700 } .gst .d { font: 700 12px var(--body); margin-left: 4px } .gst .d.up { color: var(--good) } .gst .d.dn { color: var(--bad) }
+.gff { display: grid; gap: 14px } .gff h4 { margin: 0; font-size: 15px } .gff h4 small { font-weight: 500; color: var(--muted); margin-left: 6px }
+.gffr { display: grid; grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; align-items: center; font-size: 13px }
+.gffr .k { color: var(--muted); font-weight: 600 } .gffh { font: 700 12px var(--body); color: var(--muted) }
+.gfb { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; align-items: center }
+.gfb .bt { grid-column: 1 / -1; height: 8px; background: var(--raise); border-radius: 999px; overflow: hidden } .gfb .bt i { display: block; height: 100%; border-radius: 999px }
+.gfb .rk { font: 700 11.5px var(--body); color: var(--muted) } .gfb .rk.g { color: var(--good) } .gfb .rk.b { color: var(--bad) }
+.gfb .vv { font: 700 13.5px var(--body) }
+.grec .big { font: 800 clamp(26px, 3vw, 34px) var(--body); letter-spacing: -.02em }
+@media (prefers-reduced-motion: no-preference) { .anim :is(.gbar i, .gfb .bt i) { transform-origin: left center; animation: bl-grow-x .6s cubic-bezier(.25,.8,.3,1) both } .anim .gdist path { animation: bl-fade .5s both } }
 /* Bracket */
 .summary { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: baseline; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px }
 .summary .k { font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
@@ -862,6 +889,10 @@ header { border-bottom: 1px solid var(--hdr-line) }
     <details class="how"><summary>How this works</summary><p class="note" id="bb-how"></p></details>
   </section>
 
+  <section class="view" id="v-game" hidden>
+    <a class="back" id="gm-back" href="#games">← Back</a>
+    <div id="gm"></div>
+  </section>
   <section class="view" id="v-team" hidden>
     <a class="back" id="tm-back" href="#ratings">← Back</a>
     <div id="tm"></div>
@@ -1098,12 +1129,12 @@ header { border-bottom: 1px solid var(--hdr-line) }
     "model/accuracy": "macc", "model/odds": "trends", "teams/conferences": "confs" };
   function route() {
     let v = (location.hash || "#week").slice(1); if (ALIAS[v]) v = ALIAS[v];
-    const tm = /^team-(\d+)$/.exec(v);
+    const tm = /^team-(\d+)$/.exec(v), gm = /^game-(\d+)$/.exec(v);
     if (v === "march") v = "march/field"; if (v === "model") v = "model/accuracy";
-    if (!tm && !AREAS[v]) v = "week";
-    const view = tm ? "team" : AREAS[v], area = tm ? "teams" : v.split("/")[0];
-    if (tm) { if (D) { teamPage(+tm[1]); teamHub(+tm[1]); } window.scrollTo(0, 0); } else { lastView = v; document.title = "Bracket Lab"; }
-    $("#tm-back").setAttribute("href", "#" + lastView);
+    if (!tm && !gm && !AREAS[v]) v = "week";
+    const view = tm ? "team" : gm ? "game" : AREAS[v], area = tm ? "teams" : gm ? "games" : v.split("/")[0];
+    if (tm) { if (D) { teamPage(+tm[1]); teamHub(+tm[1]); } window.scrollTo(0, 0); } else if (gm) { if (D) gamePage(+gm[1]); window.scrollTo(0, 0); } else { lastView = v; document.title = "Bracket Lab"; }
+    $("#tm-back").setAttribute("href", "#" + lastView); $("#gm-back").setAttribute("href", "#" + lastView);
     document.querySelectorAll(".view").forEach(el => el.hidden = el.id !== "v-" + view);
     document.querySelectorAll("nav a").forEach(a => a.id === "nav-" + area ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
     document.querySelectorAll(".subnav a").forEach(a => a.getAttribute("href") === "#" + v ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
@@ -1113,7 +1144,7 @@ header { border-bottom: 1px solid var(--hdr-line) }
     if (view === "macc" && D) accuracy();
     if (view === "compare" && D) compareView();
     if (view === "confs" && D) confView();
-    animView(tm ? "team-" + tm[1] : v);
+    animView(tm ? "team-" + tm[1] : gm ? "game-" + gm[1] : v);
   }
   restructure();
   window.addEventListener("hashchange", route); route();
@@ -1207,7 +1238,7 @@ header { border-bottom: 1px solid var(--hdr-line) }
     const R = cfR, ab = id => esc(R(id).ab || fit(R(id), 10));
     return `<div class="card"><h3>Title-race games</h3><p class="note" style="margin:-4px 0 6px">Regular-season title odds after each result.</p><div class="cfrace">${G.map(g => {
       const ph = g.p, fav = ph >= 0.5 ? g.h : g.a;
-      return `<div><div class="mu"><span class="dt">${esc(cfDay(g.d))}</span>${sw(R(g.a).col)}${tl(g.a, esc(R(g.a).name))} ${g.n ? "vs" : "at"} ${sw(R(g.h).col)}${tl(g.h, esc(R(g.h).name))}<span class="wp">${ab(fav)} ${pct(Math.max(ph, 1 - ph))}</span></div>
+      return `<div${g.id > 0 ? ` data-g="${g.id}"` : ""}><div class="mu"><span class="dt">${esc(cfDay(g.d))}</span>${sw(R(g.a).col)}${tl(g.a, esc(R(g.a).name))} ${g.n ? "vs" : "at"} ${sw(R(g.h).col)}${tl(g.h, esc(R(g.h).name))}<span class="wp">${ab(fav)} ${pct(Math.max(ph, 1 - ph))}</span></div>
         <div style="display:inline-block;max-width:100%"><table style="width:auto;min-width:0"><thead><tr><th class="l"></th><th>${ab(g.a)} win</th><th>${ab(g.h)} win</th></tr></thead><tbody>${g.sw.map(([id, pH, pA]) =>
           `<tr><td class="l">${sw(R(id).col)}${esc(fit(R(id), 18))}</td><td class="num">${pct(pA)}</td><td class="num">${pct(pH)}</td></tr>`).join("")}</tbody></table></div></div>`; }).join("")}</div></div>`;
   }
@@ -1374,7 +1405,7 @@ header { border-bottom: 1px solid var(--hdr-line) }
     if (gw) { const A = T[gw.a], H = T[gw.h], ph = gw.p, fav = ph >= .5 ? H : A;
       const tm = (r, side) => `<div class="tm ${side}">${ahB(r, 58)}<div style="min-width:0"><div class="nm">${tl(r.id, esc(r.name))}</div><div class="hmt">#${r.rank} · ${r.w}–${r.l} · ${esc(r.conf || "")}</div></div></div>`;
       const wd = gw.t ? new Date(gw.t).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) + " · " + new Date(gw.t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : fmtD(gw.d);
-      hero = `<div class="ah-hero" style="--ca:${ahC(A)};--cb:${ahC(H)}"><div class="tags"><span class="tag b">Game of the week</span><span class="tag">${esc(wd)}</span>${gw.tv ? `<span class="tag">${esc(gw.tv)}</span>` : ""}<span class="tag">${gw.n ? "Neutral site" : "At " + esc(H.name)}</span></div>
+      hero = `<div class="ah-hero" data-g="${gw.id}" style="--ca:${ahC(A)};--cb:${ahC(H)}"><div class="tags"><span class="tag b">Game of the week</span><span class="tag">${esc(wd)}</span>${gw.tv ? `<span class="tag">${esc(gw.tv)}</span>` : ""}<span class="tag">${gw.n ? "Neutral site" : "At " + esc(H.name)}</span><a class="tag" href="#game-${gw.id}" style="color:inherit;text-decoration:none">Breakdown →</a></div>
         <div class="mid">${tm(A, "")}<div class="sc">${gw.as}–${gw.hs}<small>${esc(fit(fav, 14))} by ${Math.abs(Math.round(gw.m))} · game score ${Math.round(gw.q)}</small></div>${tm(H, "r")}</div>
         <div class="wb" role="img" aria-label="Win chance: ${esc(A.name)} ${pct(1 - ph)}, ${esc(H.name)} ${pct(ph)}"><i style="width:${(1 - ph) * 100}%;background:#fff;opacity:.95"></i><i style="width:${ph * 100}%;background:rgba(255,255,255,.55)"></i></div>
         <div class="wp"><span>${pct(1 - ph)}</span><span>${pct(ph)}</span></div></div>`; }
@@ -1394,7 +1425,7 @@ header { border-bottom: 1px solid var(--hdr-line) }
     // best games
     const games = tg.slice(1, 7).map(g => { const A = T[g.a], Hm = T[g.h], ph = g.p;
       const ln = (r, s) => `<div class="ln">${ahB(r, 32)}<span class="n">${tl(r.id, esc(r.name))}<small>#${r.rank}</small></span><span class="s">${s}</span></div>`;
-      return `<div class="ah-card ah-gc"><div class="when"><span>${esc(when(g))}</span><span>${g.n ? "neutral" : "at " + esc(fit(Hm, 12))}</span></div>${ln(A, g.as)}${ln(Hm, g.hs)}
+      return `<div class="ah-card ah-gc" data-g="${g.id}"><div class="when"><span>${esc(when(g))}</span><span>${g.n ? "neutral" : "at " + esc(fit(Hm, 12))}</span></div>${ln(A, g.as)}${ln(Hm, g.hs)}
         <div class="wb"><i style="width:${(1 - ph) * 100}%;background:${ahC(A)}"></i><i style="width:${ph * 100}%;background:${ahC(Hm)}"></i></div><div class="wp"><span>${pct(1 - ph)}</span><span>${pct(ph)}</span></div></div>`; }).join("");
     // movers
     const rk = r => r.prev_rank == null ? `#${r.rank}` : r.prev_rank === r.rank ? `#${r.rank}` : `#${r.prev_rank} → #${r.rank}`;
@@ -1517,6 +1548,91 @@ header { border-bottom: 1px solid var(--hdr-line) }
     let rzs; window.addEventListener("resize", () => { clearTimeout(rzs); rzs = setTimeout(segAll, 120); });
   }
 
+  // ---- Game pages (Jan 1, 2027): #game-<id>; schedule.id holds ESPN game ids
+  // margin sd 10.94: implied by the win-chance curve (logistic scale 1/0.1658 x 1.814)
+  const gmFF = [["eo", "ed", "Effective FG%", 1], ["to", "td", "Turnover %", -1], ["oo", "od", "Off. rebound %", 1], ["fo", "fd", "FT rate", 1]];
+  function gmRank(key, dir) { const v = D.ratings.map(r => r.ff ? r.ff[["eo", "to", "oo", "fo", "ed", "td", "od", "fd"].indexOf(key)] : null).filter(x => x != null).sort((a, b) => dir * (b - a));
+    return x => 1 + v.filter(y => dir * (y - x) > 0).length; }
+  function gamePage(gid) {
+    const el = $("#gm"), S = D.schedule, k = S.id ? S.id.indexOf(gid) : -1;
+    if (k < 0) { el.innerHTML = '<div class="empty">That game is not in this season\'s schedule.</div>'; return; }
+    const T = Object.fromEntries(D.ratings.map(r => [r.id, r])), H = T[S.h[k]], A = T[S.a[k]];
+    if (!H || !A) { el.innerHTML = '<div class="empty">Only games between two D1 teams have a breakdown.</div>'; return; }
+    const d0 = new Date(S.d0 + "T12:00:00"), dt = new Date(d0.getTime() + S.d[k] * 864e5), done = !!S.done[k], neu = !!S.n[k], conf = !!S.c[k], post = !!S.post[k];
+    const M = (D.matchups?.games || []).find(g => g.id === gid);
+    const K = D.tracker, ti = K && K.id ? K.id.indexOf(gid) : -1;
+    const ph = done ? (ti >= 0 ? K.p[ti] : S.p[k]) : S.p[k], mPred = done ? (ti >= 0 ? K.m[ti] : null) : (S.hs[k] - S.as[k]);
+    const pH = done ? null : S.hs[k], pA = done ? null : S.as[k];
+    document.title = `${A.name} ${neu ? "vs" : "at"} ${H.name} · Bracket Lab`;
+    const when = M && M.t ? new Date(M.t).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) + " · " + new Date(M.t).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : dt.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+    const fav = mPred == null ? null : mPred >= 0 ? H : A;
+    const tm = (r, side) => `<div class="tm ${side}">${ahB(r, 58)}<div style="min-width:0"><div class="nm">${tl(r.id, esc(r.name))}</div><div class="hmt">#${r.rank} · ${r.w}–${r.l} · ${esc(r.conf || "")}</div></div></div>`;
+    let center;
+    if (done) { const hw = S.hs[k] > S.as[k], W = hw ? H : A, pw = hw ? ph : 1 - ph;
+      center = `<div class="sc">${S.as[k]}–${S.hs[k]}<small>Final${S.ot && S.ot[k] ? ` (${S.ot[k] > 1 ? S.ot[k] : ""}OT)` : ""} · ${esc(fit(W, 14))} ${pw >= 0.5 ? "won as the favorite" : "pulled the upset"} (${pct(pw)})</small></div>`; }
+    else center = `<div class="sc">${pA}–${pH}<small>${fav ? `${esc(fit(fav, 14))} by ${Math.abs(Math.round(mPred))}` : ""}${M ? ` · game score ${Math.round(M.q)}` : ""}</small></div>`;
+    const hero = `<div class="ah-hero" style="--ca:${ahC(A)};--cb:${ahC(H)}"><div class="tags"><span class="tag b">${done ? "Final" : "Preview"}</span><span class="tag">${esc(when)}</span>${M && M.tv ? `<span class="tag">${esc(M.tv)}</span>` : ""}<span class="tag">${neu ? "Neutral site" : "At " + esc(H.name)}</span>${conf ? '<span class="tag">Conference</span>' : ""}${post ? '<span class="tag">Postseason</span>' : ""}</div>
+      <div class="mid">${tm(A, "")}${center}${tm(H, "r")}</div>
+      ${ph != null ? `<div class="wb" role="img" aria-label="Win chance: ${esc(A.name)} ${pct(1 - ph)}, ${esc(H.name)} ${pct(ph)}"><i style="width:${(1 - ph) * 100}%;background:#fff;opacity:.95"></i><i style="width:${ph * 100}%;background:rgba(255,255,255,.55)"></i></div>
+      <div class="wp"><span>${pct(1 - ph)}</span><span>${done ? "pre-game win chance" : ""}</span><span>${pct(ph)}</span></div>` : ""}</div>`;
+    // where the edge is: each offense against the other defense (points per 100 possessions vs an average team), pace, home court
+    const mm = D.meta.model || {}, avg = mm.avg_eff || 107, mu = mm.mu_t || 68.5, hca = neu ? 0 : (mm.hca || 3);
+    const eA = avg + A.off + H.def, eH = avg + H.off + A.def, poss = A.tempo + H.tempo - mu;
+    const sideLn = (r, o, e) => `<div class="ln"><span class="t">${sw(r.col)}${esc(r.name)} offense<small>${sgn(r.off)} vs ${esc(fit(o, 14))} defense ${sgn(-o.def)}</small></span><span class="v">${e.toFixed(1)}</span><div class="gbar"><i style="width:${Math.max(4, Math.min(100, (e - 85) / 50 * 100))}%;background:${ahC(r)}"></i></div></div>`;
+    const m = mPred == null ? 0 : mPred, lo = m - 1.2816 * 10.94, hi = m + 1.2816 * 10.94;
+    const rng = v => v === 0 ? "even" : `${esc(fit(v > 0 ? H : A, 14))} by ${Math.abs(Math.round(v))}`;
+    // margin distribution: normal around the predicted margin, shaded by who wins
+    const X0 = Math.min(-20, Math.floor((m - 3 * 10.94) / 10) * 10), X1 = Math.max(20, Math.ceil((m + 3 * 10.94) / 10) * 10);
+    const W = 560, Hh = 160, BT = 40, xs = v => 20 + (v - X0) / (X1 - X0) * (W - 40), ys = f => Hh - BT - f * (Hh - BT - 10) / 0.0365;
+    let pa = "", ph2 = ""; for (let v = X0; v <= X1; v += 1) { const f = Math.exp(-((v - m) ** 2) / (2 * 10.94 ** 2)) / (10.94 * 2.5066); const pt = `${xs(v).toFixed(1)},${ys(f).toFixed(1)}`; if (v <= 0) pa += " " + pt; if (v >= 0) ph2 += " " + pt; }
+    const dist = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Likely final margins">${pa ? `<path d="M${xs(X0)},${Hh - BT}L${pa.trim().split(" ").join("L")}L${xs(0)},${Hh - BT}Z" fill="${ahC(A)}" opacity=".55"/>` : ""}${ph2 ? `<path d="M${xs(0)},${Hh - BT}L${ph2.trim().split(" ").join("L")}L${xs(X1)},${Hh - BT}Z" fill="${ahC(H)}" opacity=".55"/>` : ""}
+      <line x1="20" x2="${W - 20}" y1="${Hh - BT}" y2="${Hh - BT}" stroke="var(--line)"/><line x1="${xs(0)}" x2="${xs(0)}" y1="6" y2="${Hh - BT}" stroke="var(--ink)" stroke-dasharray="3 3"/><line x1="${xs(m)}" x2="${xs(m)}" y1="6" y2="${Hh - BT}" stroke="var(--ink)" stroke-width="2"/>
+      ${Array.from({ length: (X1 - X0) / 10 + 1 }, (_, i) => X0 + i * 10).map(v => `<text x="${xs(v)}" y="${Hh - BT + 16}" text-anchor="middle">${v === 0 ? "0" : Math.abs(v)}</text>`).join("")}<text x="20" y="${Hh - 4}">← ${esc(fit(A, 12))} wins by</text><text x="${W - 20}" y="${Hh - 4}" text-anchor="end">${esc(fit(H, 12))} wins by →</text></svg>`;
+    const edge = `<div class="card"><h3>Where the edge is</h3><p class="gsub">Each offense against the other defense, in points per 100 possessions (an average D1 offense scores about ${avg.toFixed(0)}).${done ? " Today's ratings, not the ones from game day." : ""}</p>
+      <div class="gedge">${sideLn(A, H, eA)}${sideLn(H, A, eH)}</div>
+      <div class="gkv" style="margin-top:14px"><div><b>${poss.toFixed(0)}</b><span>possessions expected (pace ${A.tempo.toFixed(0)} and ${H.tempo.toFixed(0)})</span></div>${(() => { const ed = (eH - eA) * poss / 100; return `<div><b>${Math.abs(ed) < 0.05 ? "Even" : Math.abs(ed).toFixed(1)}</b><span>${Math.abs(ed) < 0.05 ? "ratings edge before home court" : "ratings edge in points for " + esc(fit(ed > 0 ? H : A, 12))}</span></div>`; })()}<div><b>${hca ? "+" + hca.toFixed(1) : "0"}</b><span>${hca ? "home court, " + esc(fit(H, 12)) : "neutral site"}</span></div>${(A.out || []).length || (H.out || []).length ? `<div><b>${[...(A.out || []).map(o => "−" + o.value.toFixed(1) + " " + esc(fit(A, 8))), ...(H.out || []).map(o => "−" + o.value.toFixed(1) + " " + esc(fit(H, 8)))].join(", ")}</b><span>players out</span></div>` : ""}</div>
+      ${mPred != null ? `<h4 style="margin:18px 0 4px;font-size:15px">Likely margins</h4><p class="gsub" style="margin:0 0 6px">${done ? "Before tip-off: " : ""}${rng(m)} predicted; 80% of outcomes between ${rng(lo)} and ${rng(hi)}.</p><div class="gdist">${dist}</div>` : ""}</div>`;
+    // what's at stake (upcoming): field odds, seed, conference title with a win vs a loss, from the what-if sensitivities
+    let stake = "";
+    if (!done) { const rowsS = [];
+      [[A, 0], [H, 1]].forEach(([r, isH]) => { const E = D.whatif && D.whatif[r.id]; if (!E) return; const Kk = [].concat(E.k || []), j = Kk.indexOf(k); if (j < 0) return;
+        const p = [].concat(E.p)[j], cf = (b, x) => b ? [].concat(b)[j] * x : 0, B = E.b;
+        const pr = (base, b, x) => wiIv(wiLg(base) + cf(b, x));
+        const fW = M ? M.win[isH ? 0 : 1] : pr(B[0], E.f1, 1 - p), fL = M ? M.loss[isH ? 0 : 1] : pr(B[0], E.f1, -p), fN = M ? M.pf[isH ? 0 : 1] : B[0];
+        const sW = B[1] == null ? null : B[1] + cf(E.s1, 1 - p), sL = B[1] == null ? null : B[1] + cf(E.s1, -p);
+        const d = (x, b, inv) => { const v = inv ? b - x : x - b; const s = inv ? Math.abs(x - b).toFixed(1) : Math.round(Math.abs(x - b) * 100); return (inv ? Math.abs(x - b) < 0.05 : Math.round(Math.abs(x - b) * 100) === 0) ? "" : `<span class="d ${v > 0 ? "up" : "dn"}">${v > 0 ? "▲" : "▼"}${s}</span>`; };
+        rowsS.push(`<tr><td class="l" colspan="4"><b>${sw(r.col)}${esc(r.name)}</b></td></tr>
+          <tr><td class="l">NCAA field</td><td class="num">${pct(fN)}</td><td class="num">${pct(fW)}${d(fW, fN)}</td><td class="num">${pct(fL)}${d(fL, fN)}</td></tr>
+          ${B[1] != null && fN >= 0.1 ? `<tr><td class="l">Avg seed</td><td class="num">${B[1].toFixed(1)}</td><td class="num">${Math.max(1, sW).toFixed(1)}${d(Math.max(1, sW), B[1], 1)}</td><td class="num">${Math.min(16, sL).toFixed(1)}${d(Math.min(16, sL), B[1], 1)}</td></tr>` : ""}
+          ${conf && E.r ? `<tr><td class="l">Conf. title</td><td class="num">${pct(B[2])}</td><td class="num">${pct(pr(B[2], E.r, 1 - p))}${d(pr(B[2], E.r, 1 - p), B[2])}</td><td class="num">${pct(pr(B[2], E.r, -p))}${d(pr(B[2], E.r, -p), B[2])}</td></tr>` : ""}`); });
+      if (rowsS.length) stake = `<div class="card"><h3>What's at stake</h3><p class="gsub">How each team's odds move with this result, everything else left to the simulations.</p>
+        <div class="scroll" style="border:0;box-shadow:none"><table class="gst"><thead><tr><th class="l"></th><th>Now</th><th>With a win</th><th>With a loss</th></tr></thead><tbody>${rowsS.join("")}</tbody></table></div></div>`; }
+    // four factors: when each team has the ball
+    let ff = "";
+    if (A.ff && H.ff) { const ix = kk => ["eo", "to", "oo", "fo", "ed", "td", "od", "fd"].indexOf(kk), N = D.ratings.filter(r => r.ff).length;
+      const half = (O, Dd) => `<div><h4>When ${esc(O.name)} has the ball<small>${esc(fit(O, 12))} offense vs ${esc(fit(Dd, 12))} defense</small></h4>
+        <div class="gffr" style="margin-top:8px"><span></span><span class="gffh">${esc(fit(O, 14))}</span><span class="gffh">${esc(fit(Dd, 14))} allows</span>
+        ${gmFF.map(([ko, kd, lab, dir]) => { const vo = O.ff[ix(ko)], vd = Dd.ff[ix(kd)], ro = gmRank(ko, dir)(vo), rd = gmRank(kd, -dir)(vd), all = D.ratings.filter(r => r.ff), mx = Math.max(...all.map(r => Math.max(r.ff[ix(ko)], r.ff[ix(kd)])));
+          const cl = rk => rk <= N / 4 ? "g" : rk > 3 * N / 4 ? "b" : "";
+          const bar = (v, r) => `<div class="gfb"><span class="vv">${v.toFixed(1)}</span><span class="rk ${cl(r)}">#${r}</span><div class="bt"><i style="width:${v / mx * 100}%;background:${ahC(O === r ? O : Dd)}"></i></div></div>`;
+          return `<span class="k">${lab}</span><div class="gfb"><span class="vv">${vo.toFixed(1)}</span><span class="rk ${cl(ro)}">#${ro}</span><div class="bt"><i style="width:${vo / mx * 100}%;background:${ahC(O)}"></i></div></div><div class="gfb"><span class="vv">${vd.toFixed(1)}</span><span class="rk ${cl(rd)}">#${rd}</span><div class="bt"><i style="width:${vd / mx * 100}%;background:${ahC(Dd)}"></i></div></div>`; }).join("")}</div></div>`;
+      ff = `<div class="card"><h3>Four factors</h3><p class="gsub">Season numbers in games against D1 teams (not adjusted for opponents). Rank among ${N} teams: green = top quarter, red = bottom quarter (for defenses, allowing less is better, except turnovers forced).</p><div class="gff">${half(A, H)}${half(H, A)}</div></div>`; }
+    // recap (finished): prediction vs result vs the closing line; rating moves around the game
+    let recap = "";
+    if (done) { const act = S.hs[k] - S.as[k], reg = ti >= 0 && K.rh && K.rh[ti] != null ? K.rh[ti] - K.ra[ti] : act, ln = ti >= 0 && K.ln ? K.ln[ti] : null;
+      const hist = (D.history || []).filter(x => x.nr), ds = dt.toISOString().slice(0, 10), bef = [...hist].reverse().find(x => x.date < ds), aft = hist.find(x => x.date > ds);
+      const mv = r => bef && aft && bef.nr[r.id] != null && aft.nr[r.id] != null ? aft.nr[r.id] - bef.nr[r.id] : null;
+      const mvs = [A, H].map(r => { const v = mv(r); return `<div><b class="${v == null ? "" : v >= 0 ? "pos" : "neg"}">${v == null ? "–" : sgn(v)}</b><span>${esc(fit(r, 14))} rating change (${bef ? fmtD(bef.date) : "–"} → ${aft ? fmtD(aft.date) : "–"})</span></div>`; }).join("");
+      recap = `<div class="card grec"><h3>How the model did</h3><div class="gkv">
+        <div><b>${mPred == null ? "–" : rng(mPred)}</b><span>model's pick before the game</span></div><div><b>${rng(act)}</b><span>actual result</span></div>
+        <div><b>${mPred == null ? "–" : Math.abs(reg - mPred).toFixed(1)}</b><span>points off on the margin${reg !== act ? " (regulation)" : ""}</span></div>
+        ${ln != null ? `<div><b>${rng(ln)}</b><span>closing betting line · off by ${Math.abs(reg - ln).toFixed(1)}</span></div>` : ""}
+        ${mPred != null && ln != null ? `<div><b>${Math.abs(reg - mPred) < Math.abs(reg - ln) ? "Model" : Math.abs(reg - mPred) > Math.abs(reg - ln) ? "Line" : "Tie"}</b><span>closer to the result</span></div>` : ""}${mvs}</div></div>`; }
+    el.innerHTML = `${hero}${recap}<div class="gcols"><div style="display:grid;gap:16px;min-width:0">${edge}</div><div style="display:grid;gap:16px;min-width:0">${stake}${ff}</div></div>`;
+  }
+  // any element with data-g opens its game page (links and buttons inside keep their own action)
+  document.addEventListener("click", e => { const g = e.target.closest("[data-g]"); if (!g || e.target.closest("a, button, input, select, .wi3")) return; if (g.closest(".sched.wimode")) return; location.hash = "game-" + g.dataset.g; });
+
   // ---- Ratings
   function ratings() {
     const projCells = r => !r.proj ? '<td class="num conf">–</td><td class="num conf">–</td>' :
@@ -1600,7 +1716,7 @@ header { border-bottom: 1px solid var(--hdr-line) }
       else if (wiOn && !g.post && WK.has(g.k)) { const v = WI.picks[g.k]; rs = `<span class="wi3" data-k="${g.k}" role="group" aria-label="Pick this game"><button data-v="1" aria-pressed="${v === 1}" title="${esc(r.name)} wins">W</button><button data-v="" aria-pressed="${v == null}" title="Model odds">${pct(g.p)}</button><button data-v="0" aria-pressed="${v === 0}" title="${esc(r.name)} loses">L</button></span>`; }
       else rs = `${pct(g.p)}<span class="pp">${g.us}–${g.them}</span>`;
       const nx = !g.done && g.p != null && !nextMarked; if (nx) nextMarked = true;
-      return sep + `<div class="gr${nx ? " next" : ""}"><span class="dt">${shortDate(g.dt)}</span><span class="lc">${g.loc === 1 ? "vs" : g.loc === -1 ? "at" : "N"}</span>
+      return sep + `<div class="gr${nx ? " next" : ""}"${S.id && S.id[g.k] != null ? ` data-g="${S.id[g.k]}"` : ""}><span class="dt">${shortDate(g.dt)}</span><span class="lc">${g.loc === 1 ? "vs" : g.loc === -1 ? "at" : "N"}</span>
         <span class="op">${sw(o?.col)}<small>${o ? o.rank : ""}</small>${tl(g.opp, esc(o ? o.name : "?"))}${g.conf ? "<em>conf</em>" : ""}</span><span class="qc q${g.q}">Q${g.q}</span><span class="rs">${rs}</span></div>`; }).join("");
     const expW = r.w + left.filter(g => !g.post).reduce((s, g) => s + (g.p || 0), 0);
     // tiles: simulated values, or the what-if values with the change
@@ -1864,11 +1980,11 @@ header { border-bottom: 1px solid var(--hdr-line) }
     else $("#km-list").innerHTML = rows.slice(0, kmShow).map((g, i) => {
       const fav = g.hs > g.as ? T[g.h] : T[g.a], mg = Math.abs(g.hs - g.as), ph = Math.round(g.p * 100);
       const srows = st(g, 0) + st(g, 1);
-      return `<article class="mc${i < 3 ? " hl" : ""}">
+      return `<article class="mc${i < 3 ? " hl" : ""}" data-g="${g.id}">
         <div class="mh"><span class="no">${i + 1}</span><span>${fmtT(g)}</span>${g.tv ? `<span class="tv">${esc(g.tv)}</span>` : ""}${g.n ? '<span class="tag">Neutral site</span>' : ""}${g.c ? '<span class="tag">Conference</span>' : ""}</div>
         ${side(g, 0)}${side(g, 1)}
         <div class="wbar" title="Win probability"><i style="width:${100 - ph}%;background:${T[g.a].col || "var(--muted)"};opacity:${g.m <= 0 ? 1 : .7}"></i><i style="width:${ph}%;background:${T[g.h].col || "var(--muted)"};opacity:${g.m > 0 ? 1 : .7}"></i></div>
-        <div class="mf"><span><b>${esc(fav.name)}</b> by ${mg}</span><span>Total ${g.hs + g.as}</span><span>Game score <b>${Math.round(g.q)}</b></span>${g.st >= 0.005 ? `<span>Field odds at stake <b>${Math.round(g.st * 100)}</b> pt${Math.round(g.st * 100) === 1 ? "" : "s"}</span>` : ""}</div>
+        <div class="mf"><span><b>${esc(fav.name)}</b> by ${mg}</span><span>Total ${g.hs + g.as}</span><span>Game score <b>${Math.round(g.q)}</b></span><a class="gblink" href="#game-${g.id}">Breakdown →</a>${g.st >= 0.005 ? `<span>Field odds at stake <b>${Math.round(g.st * 100)}</b> pt${Math.round(g.st * 100) === 1 ? "" : "s"}</span>` : ""}</div>
         ${srows ? `<div class="ms"><table><thead><tr><th class="l"><span class="k">Make the NCAA field</span></th><th>Now</th><th>With win</th><th>With loss</th></tr></thead><tbody>${srows}</tbody></table></div>` : `<div class="ms conf">Little NCAA-field impact: both teams are near-locks or long shots either way.</div>`}
       </article>`; }).join("") || '<div class="empty">No games match.</div>';
     $("#km-more").hidden = rows.length <= kmShow;
