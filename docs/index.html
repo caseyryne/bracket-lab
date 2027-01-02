@@ -631,7 +631,7 @@ h4 { text-transform: none !important; letter-spacing: 0 !important }
 @media (min-width: 641px) {
   nav { gap: 4px; padding-bottom: 10px }
   nav a { font: 700 15px/1 var(--display); text-transform: none; letter-spacing: 0; border: 0 !important; border-radius: 999px; padding: 10px 16px }
-  nav a[aria-current="page"] { background: rgba(255,255,255,.13); color: var(--hdr-ink) } }
+  nav a[aria-current="page"] { background: color-mix(in srgb, var(--hdr-ink) 11%, transparent); color: var(--hdr-ink) } }
 @media (max-width: 640px) {
   nav a { font: 700 11.5px/1 var(--body); border-radius: 14px } nav a[aria-current="page"] { color: var(--accent); background: var(--accent-soft) }
   h2 { font-size: 30px } }
@@ -668,8 +668,10 @@ th, td { padding: 9px 12px }
 .cfsum .k, .path .k { font-size: 12.5px }
 .cfsub { font-size: 24px; letter-spacing: -.01em; text-transform: none }
 /* light / dark switch; light mode on an off-white ground */
-:root[data-theme="light"] { --bg: #f7f5f0; --raise: #efece6; --line: #e2ded5; color-scheme: light }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #f7f5f0; --raise: #efece6; --line: #e2ded5 } }
+:root[data-theme="light"] { --bg: #f7f5f0; --raise: #efece6; --line: #e2ded5; --hdr: #ffffff; --hdr-ink: #141920; --hdr-muted: #5a6474; --hdr-line: #e2ded5; color-scheme: light }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #f7f5f0; --raise: #efece6; --line: #e2ded5; --hdr: #ffffff; --hdr-ink: #141920; --hdr-muted: #5a6474; --hdr-line: #e2ded5 } }
+header { border-bottom: 1px solid var(--hdr-line) }
+.stamp .chip { background: color-mix(in srgb, var(--hdr-ink) 8%, transparent) }
 :root[data-theme="dark"] { color-scheme: dark }
 .thm { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--hdr-line); background: color-mix(in srgb, var(--hdr-ink) 8%, transparent); color: var(--hdr-ink); cursor: pointer }
 @media (min-width: 641px) { .thm { order: 4 } }
