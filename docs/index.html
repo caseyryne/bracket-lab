@@ -221,15 +221,18 @@ td.num { font-family: var(--mono); font-size: 13px }
 .wid.up { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good) } .wid.dn { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad) }
 .tiles.wion .tile { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cool) 45%, transparent) } .tiles.wion .tile.wix { opacity: .55; box-shadow: none }
 .winote { font-size: 12.5px; color: var(--muted); margin: -4px 0 12px }
+.tiles .tile .v { white-space: nowrap }
 .sched.wimode .gr { grid-template-columns: 66px 26px minmax(0, 1fr) 30px auto }
 @media (max-width: 560px) { .sched.wimode .qc { display: none } .wi3 button { min-width: 26px; padding: 0 6px } .wi3 button[data-v=""] { min-width: 38px } .sched.wimode .gr { grid-template-columns: 44px 22px minmax(0, 1fr) auto !important } }
 /* ---- animations (Jan 1, 2027); everything sits under no-preference ---- */
+:is(.tile .v, .ah-tc .big, .ah-stat b, .ah-hero .sc, .cfsum .v, .bl-n) { font-variant-numeric: tabular-nums }
 @media (prefers-reduced-motion: no-preference) {
   :is(button, .ah-pill, .tbtn, .more, nav a, .subnav a, .ah-tc, .cfpick button) { transition: transform .12s ease, background-color .18s ease, color .18s ease, box-shadow .18s ease, border-color .18s ease }
   :is(button, .ah-pill, .tbtn, .more, nav a, .subnav a, .cfpick button):active { transform: scale(.95) }
   .ah-tc:active { transform: scale(.98) }
   .sgi { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.14); z-index: 0; pointer-events: none;
     transition: transform .24s cubic-bezier(.3,.8,.25,1), width .24s cubic-bezier(.3,.8,.25,1), height .24s ease }
+  .bl-n { display: inline-block }
   .has-sgi { position: relative } .has-sgi > button { position: relative; z-index: 1 }
   .has-sgi > button[aria-pressed="true"] { background: transparent !important; box-shadow: none !important }
   @keyframes bl-grow-x { from { transform: scaleX(0) } } @keyframes bl-grow-y { from { transform: scaleY(0) } }
@@ -1474,6 +1477,9 @@ header { border-bottom: 1px solid var(--hdr-line) }
     nodes.slice(0, 1).forEach((t, ti) => { const dst = t.nodeValue, P = dst.split(/(\d+(?:\.\d+)?)/); if (P.length < 2) return;
       const F = from && from[ti] != null ? from[ti].split(/(\d+(?:\.\d+)?)/) : null, same = F && F.length === P.length;
       if (same && F.join("") === dst) return;
+      if (from && !same) return;   // What if: nothing comparable to roll from, show the new value as is
+      if (same) { const sp = document.createElement("span"); sp.className = "bl-n"; t.replaceWith(sp); sp.appendChild(t);   // fixed-width slot: no reflow while rolling
+        const w1 = sp.getBoundingClientRect().width; t.nodeValue = F.join(""); const w0 = sp.getBoundingClientRect().width; t.nodeValue = dst; sp.style.minWidth = Math.ceil(Math.max(w0, w1)) + "px"; }
       const t0 = performance.now();
       const step = now => { const f = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - f, 3);
         t.nodeValue = P.map((p, i) => { if (i % 2 === 0) return p; const a = same ? parseFloat(F[i]) : 0, b = parseFloat(p), v = a + (b - a) * e, dp = (p.split(".")[1] || "").length; return dp ? v.toFixed(dp) : String(Math.round(v)); }).join("");
