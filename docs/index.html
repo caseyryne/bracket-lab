@@ -271,6 +271,18 @@ td.num { font-family: var(--mono); font-size: 13px }
 .gfb .bt { grid-column: 1 / -1; height: 8px; background: var(--raise); border-radius: 999px; overflow: hidden } .gfb .bt i { display: block; height: 100%; border-radius: 999px }
 .gfb .rk { font: 700 11.5px var(--body); color: var(--muted) } .gfb .rk.g { color: var(--good) } .gfb .rk.b { color: var(--bad) }
 .gfb .vv { font: 700 13.5px var(--body) }
+.gsw { display: grid; gap: 2px; background: var(--raise); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px } .gsw span { font: 700 12px var(--body); color: var(--muted) } .gsw b { font: 800 18px var(--body) } .gsw em { font-style: normal; font-size: 13.5px; color: var(--muted) }
+.gsl { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin: 0 0 8px; flex-wrap: wrap } .gsl b { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px }
+.gsl b.l, .gtrk b.l { background: var(--bad) } .gsl b.w, .gtrk b.w { background: var(--good) } .gsl b.n, .gtrk b.n { background: var(--surface); box-shadow: inset 0 0 0 2.5px var(--ink) }
+.gsb { border-top: 1px solid var(--line); padding: 12px 0 4px } .gsb:first-of-type { border-top: 0 }
+.gsh { display: flex; align-items: center; gap: 10px; margin-bottom: 10px } .gsh b { font: 800 16px var(--body); flex: 1; min-width: 0 } .gsh span { font: 700 13px var(--body); color: var(--muted) }
+.gsr { display: grid; grid-template-columns: 112px minmax(0, 1fr) 150px; gap: 12px; align-items: center; padding: 6px 0 }
+.gsr .k { font-size: 13px; font-weight: 600; color: var(--muted) }
+.gtrk { position: relative; height: 18px } .gtrk::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: var(--raise); border-radius: 2px }
+.gtrk i { position: absolute; top: 7px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 25%, transparent) }
+.gtrk b { position: absolute; top: 3px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50% } .gtrk b.n { z-index: 1 }
+.gsr .vals { display: flex; justify-content: flex-end; gap: 10px; font: 700 13px var(--body) } .gsr .vals em { font-style: normal } .gsr .vals em.up { color: var(--good) } .gsr .vals em.dn { color: var(--bad) }
+@media (max-width: 560px) { .gsr { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; padding: 8px 0 } .gsr .gtrk { grid-column: 1 / -1; grid-row: 2 } .gsr .vals { grid-column: 2; grid-row: 1 } }
 .grec .big { font: 800 clamp(26px, 3vw, 34px) var(--body); letter-spacing: -.02em }
 @media (prefers-reduced-motion: no-preference) { .anim :is(.gbar i, .gfb .bt i) { transform-origin: left center; animation: bl-grow-x .6s cubic-bezier(.25,.8,.3,1) both } .anim .gdist path { animation: bl-fade .5s both } }
 /* Bracket */
@@ -1592,21 +1604,28 @@ header { border-bottom: 1px solid var(--hdr-line) }
       <div class="gedge">${sideLn(A, H, eA)}${sideLn(H, A, eH)}</div>
       <div class="gkv" style="margin-top:14px"><div><b>${poss.toFixed(0)}</b><span>possessions expected (pace ${A.tempo.toFixed(0)} and ${H.tempo.toFixed(0)})</span></div>${(() => { const ed = (eH - eA) * poss / 100; return `<div><b>${Math.abs(ed) < 0.05 ? "Even" : Math.abs(ed).toFixed(1)}</b><span>${Math.abs(ed) < 0.05 ? "ratings edge before home court" : "ratings edge in points for " + esc(fit(ed > 0 ? H : A, 12))}</span></div>`; })()}<div><b>${hca ? "+" + hca.toFixed(1) : "0"}</b><span>${hca ? "home court, " + esc(fit(H, 12)) : "neutral site"}</span></div>${(A.out || []).length || (H.out || []).length ? `<div><b>${[...(A.out || []).map(o => "−" + o.value.toFixed(1) + " " + esc(fit(A, 8))), ...(H.out || []).map(o => "−" + o.value.toFixed(1) + " " + esc(fit(H, 8)))].join(", ")}</b><span>players out</span></div>` : ""}</div>
       ${mPred != null ? `<h4 style="margin:18px 0 4px;font-size:15px">Likely margins</h4><p class="gsub" style="margin:0 0 6px">${done ? "Before tip-off: " : ""}${rng(m)} predicted; 80% of outcomes between ${rng(lo)} and ${rng(hi)}.</p><div class="gdist">${dist}</div>` : ""}</div>`;
-    // what's at stake (upcoming): field odds, seed, conference title with a win vs a loss, from the what-if sensitivities
+    // what's at stake (upcoming): per team, each number with a loss / now / with a win on its own track (from whatif[] or matchups[])
     let stake = "";
-    if (!done) { const rowsS = [];
+    if (!done) { const blocks = [], swings = [];
       [[A, 0], [H, 1]].forEach(([r, isH]) => { const E = D.whatif && D.whatif[r.id]; if (!E) return; const Kk = [].concat(E.k || []), j = Kk.indexOf(k); if (j < 0) return;
-        const p = [].concat(E.p)[j], cf = (b, x) => b ? [].concat(b)[j] * x : 0, B = E.b;
-        const pr = (base, b, x) => wiIv(wiLg(base) + cf(b, x));
-        const fW = M ? M.win[isH ? 0 : 1] : pr(B[0], E.f1, 1 - p), fL = M ? M.loss[isH ? 0 : 1] : pr(B[0], E.f1, -p), fN = M ? M.pf[isH ? 0 : 1] : B[0];
-        const sW = B[1] == null ? null : B[1] + cf(E.s1, 1 - p), sL = B[1] == null ? null : B[1] + cf(E.s1, -p);
-        const d = (x, b, inv) => { const v = inv ? b - x : x - b; const s = inv ? Math.abs(x - b).toFixed(1) : Math.round(Math.abs(x - b) * 100); return (inv ? Math.abs(x - b) < 0.05 : Math.round(Math.abs(x - b) * 100) === 0) ? "" : `<span class="d ${v > 0 ? "up" : "dn"}">${v > 0 ? "▲" : "▼"}${s}</span>`; };
-        rowsS.push(`<tr><td class="l" colspan="4"><b>${sw(r.col)}${esc(r.name)}</b></td></tr>
-          <tr><td class="l">NCAA field</td><td class="num">${pct(fN)}</td><td class="num">${pct(fW)}${d(fW, fN)}</td><td class="num">${pct(fL)}${d(fL, fN)}</td></tr>
-          ${B[1] != null && fN >= 0.1 ? `<tr><td class="l">Avg seed</td><td class="num">${B[1].toFixed(1)}</td><td class="num">${Math.max(1, sW).toFixed(1)}${d(Math.max(1, sW), B[1], 1)}</td><td class="num">${Math.min(16, sL).toFixed(1)}${d(Math.min(16, sL), B[1], 1)}</td></tr>` : ""}
-          ${conf && E.r ? `<tr><td class="l">Conf. title</td><td class="num">${pct(B[2])}</td><td class="num">${pct(pr(B[2], E.r, 1 - p))}${d(pr(B[2], E.r, 1 - p), B[2])}</td><td class="num">${pct(pr(B[2], E.r, -p))}${d(pr(B[2], E.r, -p), B[2])}</td></tr>` : ""}`); });
-      if (rowsS.length) stake = `<div class="card"><h3>What's at stake</h3><p class="gsub">How each team's odds move with this result, everything else left to the simulations.</p>
-        <div class="scroll" style="border:0;box-shadow:none"><table class="gst"><thead><tr><th class="l"></th><th>Now</th><th>With a win</th><th>With a loss</th></tr></thead><tbody>${rowsS.join("")}</tbody></table></div></div>`; }
+        const p = [].concat(E.p)[j], cf = (b, x) => b ? [].concat(b)[j] * x : 0, B = E.b, pr = (base, b, x) => wiIv(wiLg(base) + cf(b, x));
+        const met = [];
+        const fN = M ? M.pf[isH ? 0 : 1] : B[0], fW = M ? M.win[isH ? 0 : 1] : pr(B[0], E.f1, 1 - p), fL = M ? M.loss[isH ? 0 : 1] : pr(B[0], E.f1, -p);
+        met.push({ lab: "NCAA field", n: fN, w: fW, l: fL, kind: "p" });
+        if (B[1] != null && fN >= 0.1) met.push({ lab: "Avg NCAA seed", n: B[1], w: Math.max(1, B[1] + cf(E.s1, 1 - p)), l: Math.min(16, B[1] + cf(E.s1, -p)), kind: "seed" });
+        if (conf && E.r) met.push({ lab: "Conf. title", n: B[2], w: pr(B[2], E.r, 1 - p), l: pr(B[2], E.r, -p), kind: "p" });
+        if (conf && E.o) met.push({ lab: "Conf. No. 1 seed", n: B[3], w: pr(B[3], E.o, 1 - p), l: pr(B[3], E.o, -p), kind: "p" });
+        met.forEach(x => swings.push({ r, lab: x.lab, d: x.kind === "seed" ? Math.abs(x.l - x.w) / 15 : Math.abs(x.w - x.l), x }));
+        const fmt = (x, kind) => kind === "seed" ? x.toFixed(1) : pct(x), pos = (x, kind) => kind === "seed" ? (16 - x) / 15 * 100 : x * 100;
+        const row = x => { const a = pos(x.l, x.kind), b = pos(x.w, x.kind), c = pos(x.n, x.kind), flat = Math.abs(b - a) < 1.5;
+          return `<div class="gsr"><span class="k">${x.lab}</span><div class="gtrk" role="img" aria-label="${x.lab}: ${fmt(x.l, x.kind)} with a loss, ${fmt(x.n, x.kind)} now, ${fmt(x.w, x.kind)} with a win">
+              <i style="left:${Math.min(a, b)}%;width:${Math.abs(b - a)}%"></i><b class="l" style="left:${a}%"></b><b class="w" style="left:${b}%"></b><b class="n" style="left:${c}%"></b></div>
+            <span class="vals">${flat ? `<em>${fmt(x.n, x.kind)} either way</em>` : `<em class="dn">${fmt(x.l, x.kind)}</em><em>${fmt(x.n, x.kind)}</em><em class="up">${fmt(x.w, x.kind)}</em>`}</span></div>`; };
+        blocks.push(`<div class="gsb"><div class="gsh" style="--c:${ahC(r)};--fg:${ahFg(ahC(r))}">${ahB(r, 30)}<b>${esc(r.name)}</b><span>${pct(isH ? ph : 1 - ph)} to win</span></div>${met.map(row).join("")}</div>`); });
+      if (blocks.length) { const top = swings.sort((a, b) => b.d - a.d)[0], X = top && top.x, f = (x) => X.kind === "seed" ? x.toFixed(1) : pct(x);
+        const head = top && top.d >= 0.03 ? `<div class="gsw"><span>Biggest swing</span><b>${esc(top.r.name)} · ${X.lab}</b><em>${f(X.l)} with a loss · ${f(X.w)} with a win</em></div>` : `<div class="gsw"><span>Low stakes</span><b>Neither team's odds move much</b><em>both are near-locks or long shots either way</em></div>`;
+        stake = `<div class="card"><h3>What's at stake</h3>${head}<div class="gsl"><span><b class="l"></b>with a loss</span><span><b class="n"></b>now</span><span><b class="w"></b>with a win</span></div>${blocks.join("")}
+          ${M && M.st >= 0.005 ? `<p class="gsub" style="margin:10px 0 0">About ${Math.round(M.st * 100)} points of NCAA field odds ride on this game, one of the week's biggest.</p>` : ""}</div>`; } }
     // four factors: when each team has the ball
     let ff = "";
     if (A.ff && H.ff) { const ix = kk => ["eo", "to", "oo", "fo", "ed", "td", "od", "fd"].indexOf(kk), N = D.ratings.filter(r => r.ff).length;
