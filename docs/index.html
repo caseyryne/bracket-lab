@@ -207,6 +207,22 @@ td.num { font-family: var(--mono); font-size: 13px }
 .ah-days .d { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 2px } .ah-days .d i { display: block; width: min(100%, 46px); border-radius: 8px 8px 2px 2px } .ah-days .d i + i { border-radius: 2px }
 .ah-days .d span { font: 600 11.5px var(--app); color: var(--muted); text-align: center; margin-top: 6px } .ah-days .d em { font: 700 11.5px var(--app); font-style: normal; text-align: center; color: var(--ink) }
 .ah-lg { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap } .ah-lg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px }
+/* What if (team page) */
+.wihd { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px } .wihd h3 { margin: 0 }
+.wibar { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px } .wibar button { min-height: 34px; padding: 0 14px; font-size: 13px }
+.wi3 { display: inline-flex; background: var(--raise); border-radius: 999px; padding: 2px; gap: 1px }
+.wi3 button { border: 0; background: none; border-radius: 999px; min-width: 30px; min-height: 28px; padding: 0 8px; font: 700 12.5px var(--body); color: var(--muted); cursor: pointer }
+.wi3 button[data-v=""] { font-weight: 600; min-width: 42px }
+.wi3 button[aria-pressed="true"][data-v="1"] { background: var(--good); color: #fff } .wi3 button[aria-pressed="true"][data-v="0"] { background: var(--bad); color: #fff }
+.wi3 button[aria-pressed="true"][data-v=""] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12) }
+.wist { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 8px } .wist b { font-size: 14px }
+.wist .seg { flex-wrap: wrap; border-radius: 18px } .wist .seg button { min-height: 32px; font-size: 12.5px }
+.wid { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font: 700 12.5px var(--body); vertical-align: 5px; background: var(--raise); color: var(--muted) }
+.wid.up { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good) } .wid.dn { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad) }
+.tiles.wion .tile { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cool) 45%, transparent) } .tiles.wion .tile.wix { opacity: .55; box-shadow: none }
+.winote { font-size: 12.5px; color: var(--muted); margin: -4px 0 12px }
+.sched.wimode .gr { grid-template-columns: 66px 26px minmax(0, 1fr) 30px auto }
+@media (max-width: 560px) { .sched.wimode .qc { display: none } .wi3 button { min-width: 26px; padding: 0 6px } .wi3 button[data-v=""] { min-width: 38px } .sched.wimode .gr { grid-template-columns: 44px 22px minmax(0, 1fr) auto !important } }
 /* Bracket */
 .summary { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: baseline; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px }
 .summary .k { font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
@@ -1397,6 +1413,36 @@ header { border-bottom: 1px solid var(--hdr-line) }
     $("#ah-mv-r").addEventListener("click", () => { AH_MV = "rating"; appHome(); }); $("#ah-mv-f").addEventListener("click", () => { AH_MV = "field"; appHome(); });
   }
 
+  // ---- What if (Jan 1, 2027): team-page pick'em. data.json whatif[id]: k = schedule indexes of the team's remaining games,
+  // p = simulated win chance, st = P(reach semis / final / win the conference tournament), b = simulated values
+  // [field, NCAA seed, reg-season title, No. 1 conf seed, top-4 conf seed, avg conf seed]; f1/f2, s1/s2, r, o, q, c = coefficients.
+  let WI = { id: null, on: false, picks: {}, stage: null };
+  const wiLg = p => { p = Math.min(1 - 1e-4, Math.max(1e-4, p)); return Math.log(p / (1 - p)); }, wiIv = x => 1 / (1 + Math.exp(-x));
+  const wiPhi = x => 1 / (1 + Math.exp(-1.702 * x));
+  const wiN = id => { const r = D.ratings.find(x => x.id === id), c = (D.conferences || []).find(c => c.name === r?.conf); return c ? c.n : 30; };
+  function wiCalc(id) {
+    const E = D.whatif && D.whatif[id]; if (!E) return null;
+    const K = [].concat(E.k || []), P = [].concat(E.p || []), dz = K.map((k, j) => WI.picks[k] == null ? 0 : WI.picks[k] - P[j]);
+    const st = WI.stage == null ? null : [WI.stage >= 1, WI.stage >= 2, WI.stage >= 3].map(Number), dS = st ? st.map((v, j) => v - E.st[j]) : [];
+    const dot = (b, d) => b ? d.reduce((s, v, j) => s + ([].concat(b)[j] || 0) * v, 0) : 0, B = E.b, dA = st ? dz.concat(dS) : dz;
+    const pr = (base, b, d) => base <= 0.002 || base >= 0.998 ? (b ? wiIv(wiLg(base) + dot(b, d)) : base) : wiIv(wiLg(base) + dot(b, d));
+    let fld = pr(B[0], st ? E.f2 : E.f1, dA); if (st && WI.stage === 3 && E.el) fld = 1;
+    const seed = B[1] == null ? null : Math.min(16, Math.max(1, B[1] + dot(st ? E.s2 : E.s1, dA)));
+    return { fld, seed, sd: Math.max(0.4, E.sd || 1), reg: pr(B[2], E.r, dz), no1: pr(B[3], E.o, dz), top4: pr(B[4], E.q, dz), cseed: B[5] == null ? null : Math.min(wiN(id), Math.max(1, B[5] + dot(E.c, dz))), B, E,
+             any: dz.some(v => v) || st != null };
+  }
+  const wiChg = (n, b, kind) => { if (n == null || b == null) return ""; if (kind === "seed") { const d = n - b; return Math.abs(d) < 0.05 ? "" : `<span class="wid ${d < 0 ? "up" : "dn"}">${d < 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(1)}</span>`; }
+    const d = Math.round((n - b) * 100); return d === 0 ? "" : `<span class="wid ${d > 0 ? "up" : "dn"}">${d > 0 ? "+" : "−"}${Math.abs(d)}</span>`; };
+  function wiWire(id) {
+    const rer = () => { const y = window.scrollY; teamPage(id); teamHub(id); window.scrollTo(0, y); };
+    document.querySelectorAll("#tm [data-wi]").forEach(b => b.addEventListener("click", () => { WI.on = b.dataset.wi === "1"; rer(); }));
+    document.querySelectorAll("#tm .wi3 button").forEach(b => b.addEventListener("click", () => { const k = +b.closest(".wi3").dataset.k;
+      if (b.dataset.v === "") delete WI.picks[k]; else WI.picks[k] = +b.dataset.v; rer(); }));
+    document.querySelectorAll("#tm [data-ws]").forEach(b => b.addEventListener("click", () => { WI.stage = b.dataset.ws === "" ? null : +b.dataset.ws; rer(); }));
+    document.querySelectorAll("#tm [data-wp]").forEach(b => b.addEventListener("click", () => { const E = D.whatif[id], K = [].concat(E.k || []), P = [].concat(E.p || []), m = b.dataset.wp;
+      if (m === "reset") { WI.picks = {}; WI.stage = null; } else K.forEach((k, j) => { WI.picks[k] = m === "win" ? 1 : m === "lose" ? 0 : P[j] >= 0.5 ? 1 : 0; }); rer(); }));
+  }
+
   // ---- Ratings
   function ratings() {
     const projCells = r => !r.proj ? '<td class="num conf">–</td><td class="num conf">–</td>' :
@@ -1442,7 +1488,7 @@ header { border-bottom: 1px solid var(--hdr-line) }
     for (let k = 0; k < S.h.length; k++) { if (S.h[k] !== id && S.a[k] !== id) continue;
       const home = S.h[k] === id, opp = home ? S.a[k] : S.h[k], loc = S.n[k] ? 0 : home ? 1 : -1;
       const dt = new Date(d0.getTime() + S.d[k] * 864e5);
-      G.push({ dt, opp, loc, conf: S.c[k], post: S.post[k], done: S.done[k], ot: S.ot ? S.ot[k] : 0, us: home ? S.hs[k] : S.as[k], them: home ? S.as[k] : S.hs[k],
+      G.push({ k, dt, opp, loc, conf: S.c[k], post: S.post[k], done: S.done[k], ot: S.ot ? S.ot[k] : 0, us: home ? S.hs[k] : S.as[k], them: home ? S.as[k] : S.hs[k],
                p: S.p[k] == null ? null : home ? S.p[k] : 1 - S.p[k], q: T[opp] ? quad(T[opp].nr ?? T[opp].rank, loc) : 4 }); }
     G.sort((a, b) => a.dt - b.dt);
     const played = G.filter(g => g.done), left = G.filter(g => !g.done && g.p != null);
@@ -1467,6 +1513,9 @@ header { border-bottom: 1px solid var(--hdr-line) }
       const w = pl.filter(g => g.us > g.them).length, ew = lf.reduce((s, g) => s + (g.p || 0), 0);
       return `<tr><td class="l"><span class="qc q${q}" style="display:inline-block;width:28px">Q${q}</span></td><td class="num">${w}–${pl.length - w}</td><td class="num">${lf.length}</td><td class="num">${lf.length ? ew.toFixed(1) : "–"}</td></tr>`; };
     const res = r.res || {};
+    // what if: pick'em state for this team
+    if (WI.id !== id) WI = { id, on: false, picks: {}, stage: null };
+    const WE = D.whatif && D.whatif[id], WK = new Set(WE ? [].concat(WE.k || []) : []), wiOn = !!(WE && WI.on), W0 = wiOn ? wiCalc(id) : null;
     // schedule rows
     let nextMarked = false, lastPost = 0;
     const rows = G.map(g => { const o = T[g.opp];
@@ -1474,23 +1523,41 @@ header { border-bottom: 1px solid var(--hdr-line) }
       let rs;
       if (g.done) { const w = g.us > g.them; rs = `<span class="${w ? "w" : "l"}">${w ? "W" : "L"}</span> ${g.us}–${g.them}${g.ot ? `<span class="pp" style="display:inline;margin-left:4px">${g.ot > 1 ? g.ot : ""}OT</span>` : ""}`; }
       else if (g.p == null) rs = `<span class="pp" style="display:inline">Result pending</span>`;
+      else if (wiOn && !g.post && WK.has(g.k)) { const v = WI.picks[g.k]; rs = `<span class="wi3" data-k="${g.k}" role="group" aria-label="Pick this game"><button data-v="1" aria-pressed="${v === 1}" title="${esc(r.name)} wins">W</button><button data-v="" aria-pressed="${v == null}" title="Model odds">${pct(g.p)}</button><button data-v="0" aria-pressed="${v === 0}" title="${esc(r.name)} loses">L</button></span>`; }
       else rs = `${pct(g.p)}<span class="pp">${g.us}–${g.them}</span>`;
       const nx = !g.done && g.p != null && !nextMarked; if (nx) nextMarked = true;
       return sep + `<div class="gr${nx ? " next" : ""}"><span class="dt">${shortDate(g.dt)}</span><span class="lc">${g.loc === 1 ? "vs" : g.loc === -1 ? "at" : "N"}</span>
         <span class="op">${sw(o?.col)}<small>${o ? o.rank : ""}</small>${tl(g.opp, esc(o ? o.name : "?"))}${g.conf ? "<em>conf</em>" : ""}</span><span class="qc q${g.q}">Q${g.q}</span><span class="rs">${rs}</span></div>`; }).join("");
     const expW = r.w + left.filter(g => !g.post).reduce((s, g) => s + (g.p || 0), 0);
-    $("#tm").innerHTML = `<div class="th" style="--c:${r.col || "var(--accent)"}"><div><h2>${esc(r.name)}</h2>
-        <div class="sub"><span>${esc(r.conf || "")}</span><span><b>${r.w}–${r.l}</b> vs D1</span><span>Rank <b>#${r.rank}</b>${mv}</span>${r.nr != null ? `<span>NET <b>#${r.nr}</b></span>` : ""}${out}</div></div></div>
-      <div class="tiles">
-        ${tile("Rating", `${sgn(r.net)}`, `#${r.rank} of ${N} · off #${offR} · def #${defR}`)}
-        ${tile("Proj. record", r.proj ? `${Math.round(r.proj.w)}–${Math.round(r.proj.l)}` : "–", r.proj ? `80% range ${Math.round(r.proj.w_lo)}–${Math.round(r.proj.w_hi)} wins` : "")}
+    // tiles: simulated values, or the what-if values with the change
+    let tiles;
+    if (W0) { const lf = left.filter(g => !g.post), pv = g => WK.has(g.k) && WI.picks[g.k] != null ? WI.picks[g.k] : (g.p || 0);
+      const w = r.w + lf.reduce((s, g) => s + pv(g), 0), l = r.l + lf.length - (w - r.w), cw0 = played.filter(g => g.conf && !g.post && g.us > g.them).length, cl0 = played.filter(g => g.conf && !g.post && g.us < g.them).length;
+      const cf = lf.filter(g => g.conf), cw = cw0 + cf.reduce((s, g) => s + pv(g), 0), cl = cl0 + cf.length - (cw - cw0);
+      const champ = WI.stage === 3, ap = (f, sd0, cut) => sd0 == null ? 0 : f * wiPhi((cut - sd0) / W0.sd), cl01 = v => Math.min(1, Math.max(0, v));
+      const one = cl01((F ? F.one : 0) + ap(W0.fld, W0.seed, 1.5) - ap(W0.B[0], W0.B[1], 1.5)), t4 = cl01((F ? F.top4 : 0) + ap(W0.fld, W0.seed, 4.5) - ap(W0.B[0], W0.B[1], 4.5));
+      tiles = `${tile("Proj. record", `${Math.round(w)}–${Math.round(l)}${r.proj ? wiChg(w / 100, r.proj.w / 100) : ""}`, r.proj ? `was ${Math.round(r.proj.w)}–${Math.round(r.proj.l)}` : "")}
+        ${tile("Conf. title", `${pct(W0.reg)}${wiChg(W0.reg, W0.B[2])}`, `proj. ${Math.round(cw)}–${Math.round(cl)} in conference${W0.cseed != null ? ` · conf. tourney seed ${W0.cseed.toFixed(1)}` : ""}`)}
+        ${tile("Make the field", `${pct(W0.fld)}${wiChg(W0.fld, W0.B[0])}`, champ && W0.E.el ? "auto bid: won the conference tournament" : champ ? "won the tournament, but not NCAA-eligible" : `was ${pct(W0.B[0])}`)}
+        ${tile("Avg seed", W0.seed != null && W0.fld >= 0.05 ? `${W0.seed.toFixed(1)}${wiChg(W0.seed, W0.B[1], "seed")}` : "–", W0.seed != null && W0.fld >= 0.05 ? `top-4 seed ${pct(t4)} · 1 seed ${pct(one)}` : "")}
+        <div class="tile wix"><div class="k">Title</div><div class="v">–</div><div class="s">not recalculated in What if</div></div>`;
+    } else tiles = `${tile("Proj. record", r.proj ? `${Math.round(r.proj.w)}–${Math.round(r.proj.l)}` : "–", r.proj ? `80% range ${Math.round(r.proj.w_lo)}–${Math.round(r.proj.w_hi)} wins` : "")}
         ${tile("Conf. title", r.proj ? pct(r.proj.p_conf) : "–", r.proj ? `proj. ${Math.round(r.proj.cw)}–${Math.round(r.proj.cl)} in conference` : "")}
         ${tile("Make the field", F ? pct(F.p) : "<1%", F ? `auto bid ${pct(F.auto)} · at-large ${pct(F.atl)}` : "")}
         ${tile("Avg seed", F && F.seed != null ? F.seed.toFixed(1) : "–", F ? `top-4 seed ${pct(F.top4)} · 1 seed ${pct(F.one)}` : "")}
-        ${tile("Title", F && F.title != null ? pct(F.title) : "<1%", F && F.f4 != null ? `Final Four ${pct(F.f4)}` : "")}
+        ${tile("Title", F && F.title != null ? pct(F.title) : "<1%", F && F.f4 != null ? `Final Four ${pct(F.f4)}` : "")}`;
+    const stOpts = [["", "Model odds"], ["0", "Out before semis"], ["1", "Lose in semis"], ["2", "Lose in final"], ["3", "Win it"]];
+    const wiHead = `<div class="wihd"><h3>Schedule</h3>${WE ? `<div class="seg" role="group" aria-label="Schedule mode"><button data-wi="0" aria-pressed="${!wiOn}">Schedule</button><button data-wi="1" aria-pressed="${wiOn}">What if</button></div>` : ""}</div>`
+      + (wiOn ? `<p class="winote">Pick winners; the cards above update. Unpicked games keep the model's odds.</p><div class="wibar"><button class="tbtn" data-wp="fav">Model favorites</button><button class="tbtn" data-wp="win">Win out</button><button class="tbtn" data-wp="lose">Lose out</button><button class="tbtn" data-wp="reset">Reset</button></div>` : "");
+    const wiStage = wiOn && WE.st && WE.st.some(v => v > 0) ? `<div class="wist"><b>Conference tournament</b><div class="seg" role="group" aria-label="Conference tournament result">${stOpts.map(([v, t]) => `<button data-ws="${v}" aria-pressed="${(WI.stage == null ? "" : String(WI.stage)) === v}">${t}</button>`).join("")}</div></div>` : "";
+    $("#tm").innerHTML = `<div class="th" style="--c:${r.col || "var(--accent)"}"><div><h2>${esc(r.name)}</h2>
+        <div class="sub"><span>${esc(r.conf || "")}</span><span><b>${r.w}–${r.l}</b> vs D1</span><span>Rank <b>#${r.rank}</b>${mv}</span>${r.nr != null ? `<span>NET <b>#${r.nr}</b></span>` : ""}${out}</div></div></div>
+      <div class="tiles${W0 ? " wion" : ""}">
+        ${tile("Rating", `${sgn(r.net)}`, `#${r.rank} of ${N} · off #${offR} · def #${defR}`)}
+        ${tiles}
       </div>
       <div class="tgrid">
-        <div class="card"><h3>Schedule</h3><div class="sched">${rows || '<p class="note">No D1 games found.</p>'}</div>
+        <div class="card">${wiHead}<div class="sched${wiOn ? " wimode" : ""}">${rows || '<p class="note">No D1 games found.</p>'}</div>${wiStage}
           <p class="note">Upcoming: win chance and predicted score. Q1–Q4 = NCAA quadrant (opponent's current ${D.meta.net ? "official NET" : "model"} rank and site; the small number before each opponent is the model rank). D1 games only.</p></div>
         <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
           <div class="card"><h3>Rating trend</h3>${spark}</div>
@@ -1513,6 +1580,7 @@ header { border-bottom: 1px solid var(--hdr-line) }
         </div>
       </div>`;
     document.title = r.name + " · Bracket Lab";
+    wiWire(id);
   }
 
   // ---- Accuracy tracker (Trends tab)
