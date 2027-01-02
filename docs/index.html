@@ -2066,10 +2066,10 @@ nav a svg { display: none }
     for (let v = 0; v <= yMax + 1e-9; v += yMax / 4) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`;
     H.forEach((h, i) => { if (n <= 12 || i % Math.ceil(n / 8) === 0 || i === n - 1) g += `<text x="${x(i)}" y="${Hh - 8}" text-anchor="middle">${esc(h.date.slice(5))}</text>`; });
     top.forEach((t, k) => { const pts = H.map((h, i) => [x(i), y(h.title[t] || 0)]);
-      if (pts.length > 1) g += `<polyline fill="none" stroke="${colors[k]}" stroke-width="${W < 520 ? 2.6 : 2.2}" stroke-linejoin="round" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
-      const [lx, ly] = pts[pts.length - 1]; g += `<circle cx="${lx}" cy="${ly}" r="4.5" fill="${colors[k]}"/>`; });
+      if (pts.length > 1) g += `<polyline fill="none" stroke="${COL[t] || colors[k]}" stroke-width="${W < 520 ? 2.6 : 2.2}" stroke-linejoin="round" points="${pts.map(p => p.join(",")).join(" ")}"/>`;
+      const [lx, ly] = pts[pts.length - 1]; g += `<circle cx="${lx}" cy="${ly}" r="4.5" fill="${COL[t] || colors[k]}"/>`; });
     $("#chart").innerHTML = `<svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Title odds by week">${g}</svg>
-      <div class="keys">${top.map((t, k) => `<span><span class="sw" style="background:${colors[k]}"></span>${esc(t)} ${pct(now[t])}</span>`).join("")}</div>
+      <div class="keys">${top.map((t, k) => `<span><span class="sw" style="background:${COL[t] || colors[k]}"></span>${esc(t)} ${pct(now[t])}</span>`).join("")}</div>
       ${n === 1 ? '<p class="note">This is the first weekly update, so there is one point per team. Lines appear after next week\'s refresh.</p>' : ""}`;
   }
 
