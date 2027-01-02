@@ -188,6 +188,22 @@ td.num { font-family: var(--mono); font-size: 13px }
 .ah-mc .kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px } .ah-mc .kv div { background: var(--raise); border-radius: 12px; padding: 8px 10px } .ah-mc .kv b { display: block; font: 800 17px var(--app) } .ah-mc .kv span { font-size: 11.5px; color: var(--muted) }
 .ah-hint { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: var(--raise); border-radius: var(--r); padding: 12px 16px; font-size: 14.5px }
 #ah-root .note { font-family: var(--app) }
+.ah-sp { display: block; width: 100%; height: var(--h, 44px); overflow: visible }
+.ah-tc .spk { padding: 0 14px 12px; margin-top: -2px }
+.ah-mv { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.3fr) 60px; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line) }
+.ah-mv:first-child { border-top: 0; padding-top: 2px }
+.ah-mv .n b { display: block; font: 700 14.5px var(--app); overflow: hidden; text-overflow: ellipsis; white-space: nowrap } .ah-mv .n b a { color: inherit; text-decoration: none } .ah-mv .n span { font-size: 12px; color: var(--muted) }
+.ah-mv .viz { display: grid; gap: 4px } .ah-mv .rt { text-align: right }
+.ah-div { position: relative; height: 10px; background: var(--raise); border-radius: 999px }
+.ah-div::before { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1.5px; background: var(--muted); opacity: .5 }
+.ah-div i { position: absolute; top: 0; bottom: 0; border-radius: 999px }
+.ah-db { position: relative; height: 14px } .ah-db::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--raise); border-radius: 2px }
+.ah-db i { position: absolute; top: 6px; height: 2px } .ah-db b { position: absolute; top: 2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50% } .ah-db b.o { background: var(--surface); border: 2px solid var(--muted) }
+@media (max-width: 480px) { .ah-mv { grid-template-columns: 34px minmax(0, 1fr) 64px } .ah-mv .viz { grid-column: 2 / 4; grid-row: 2 } }
+.ah-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; height: 150px; margin: 16px 0 4px }
+.ah-days .d { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 2px } .ah-days .d i { display: block; width: min(100%, 46px); border-radius: 8px 8px 2px 2px } .ah-days .d i + i { border-radius: 2px }
+.ah-days .d span { font: 600 11.5px var(--app); color: var(--muted); text-align: center; margin-top: 6px } .ah-days .d em { font: 700 11.5px var(--app); font-style: normal; text-align: center; color: var(--ink) }
+.ah-lg { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap } .ah-lg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px }
 /* Bracket */
 .summary { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: baseline; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px }
 .summary .k { font: 600 11px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted) }
@@ -1224,6 +1240,12 @@ nav a svg { display: none }
   const ahC = r => (r && r.col) || "#6b7280";
   const ahB = (r, s = 34) => `<span class="ah-bdg" style="--c:${ahC(r)};--fg:${ahFg(ahC(r))};--s:${s}px" aria-hidden="true">${esc((r && (r.ab || r.name.slice(0, 3))) || "?").slice(0, 4)}</span>`;
   const ahD = (v, unit = "") => Math.abs(v) < (unit ? 1 : 0.05) ? `<span class="ah-ch">–</span>` : `<span class="ah-ch ${v > 0 ? "up" : "dn"}">${v > 0 ? "▲" : "▼"} ${unit ? Math.round(Math.abs(v)) : Math.abs(v).toFixed(1)}${unit}</span>`;
+  // sparkline: values -> responsive SVG line with a soft area; vector-effect keeps the stroke even when stretched
+  const ahSpark = (v, col, h = 44, fix = null) => { v = v.filter(x => x != null); if (v.length < 2) return "";
+    const lo = fix ? fix[0] : Math.min(...v), hi = fix ? fix[1] : Math.max(...v), rg = hi - lo || 1, n = v.length, W = 100;
+    const pts = v.map((x, i) => [(i / (n - 1)) * W, 2 + (1 - (x - lo) / rg) * (h - 4)]), line = pts.map(p => p.map(z => z.toFixed(2)).join(",")).join(" ");
+        return `<svg class="ah-sp" style="--h:${h}px" viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,${h} ${line} ${W},${h}" fill="${col}" opacity=".16"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`; };
+  const ahNr = (id, k = 21) => (D.history || []).map(h => h.nr ? h.nr[id] : null).filter(x => x != null).slice(-k);
   function appHome() {
     const V = $("#v-home"); if (!V || !D) return;
     let R = $("#ah-root"); if (!R) { R = document.createElement("div"); R.id = "ah-root"; V.prepend(R); V.classList.add("ah"); }
@@ -1245,12 +1267,13 @@ nav a svg { display: none }
     const top = (D.field_model?.teams || []).filter(t => t.title != null).sort((a, b) => b.title - a.title).slice(0, 8);
     const race = top.map(t => { const r = T[t.id], c = ahC(r), d = prevT ? (t.title - (prevT[t.name] || 0)) * 100 : 0, f = fld[t.id];
       return `<a class="ah-tc" href="#team-${t.id}" style="--c:${c};--fg:${ahFg(c)}"><div class="tp"><b>${esc(fit(r, 15))}</b><span>#${r.rank}</span></div>
-        <div class="bd"><div><div class="big">${pct(t.title)}</div><div class="sub">${f ? `${f.seed} seed · ${esc(f.region.replace(/ region$/, ""))}` : "title odds"}</div></div>${prevT ? ahD(d, "") : ""}</div></a>`; }).join("");
+        <div class="bd"><div><div class="big">${pct(t.title)}</div><div class="sub">${f ? `${f.seed} seed · ${esc(f.region.replace(/ region$/, ""))}` : "title odds"}</div></div>${prevT ? ahD(d, "") : ""}</div>
+        <div class="spk" title="Title odds, last ${Math.min(30, H2.length)} updates">${ahSpark(H2.slice(-30).map(h => (h.title || {})[t.name] || 0), c === "#ffffff" ? "var(--ink)" : c, 40)}</div></a>`; }).join("");
     // my teams
     const my = myTeams().filter(id => T[id]);
     const myHtml = my.length ? `<div class="ah-sec"><div class="hd"><h3>My teams</h3></div><div class="ah-my">${my.map(id => { const r = T[id], f = FM[id], nx = nextGame(id, T), d = r.prev_net == null ? 0 : r.net - r.prev_net;
         return `<div class="ah-card ah-mc"><div class="tp">${ahB(r, 44)}<div style="flex:1;min-width:0"><b>${tl(r.id, esc(r.name))}</b><span>#${r.rank} · ${sgn(r.net)} · ${r.w}–${r.l}</span></div>${ahD(d)}</div>
-          <div class="kv"><div><b>${nx ? pct(nx.p) : "–"}</b><span>${nx ? `${nx.loc} ${esc(fit(nx.opp, 11))}` : "no game"}</span></div><div><b>${f ? pct(f.p) : "<1%"}</b><span>NCAA field</span></div><div><b>${f && f.seed != null && f.p >= .05 ? f.seed.toFixed(1) : "–"}</b><span>avg seed</span></div></div></div>`; }).join("")}</div></div>`
+          <div style="margin:-4px 0 10px" title="Net rating, last updates">${ahSpark(ahNr(id), ahC(r), 46)}</div><div class="kv"><div><b>${nx ? pct(nx.p) : "–"}</b><span>${nx ? `${nx.loc} ${esc(fit(nx.opp, 11))}` : "no game"}</span></div><div><b>${f ? pct(f.p) : "<1%"}</b><span>NCAA field</span></div><div><b>${f && f.seed != null && f.p >= .05 ? f.seed.toFixed(1) : "–"}</b><span>avg seed</span></div></div></div>`; }).join("")}</div></div>`
       : `<div class="ah-hint"><span>Follow teams from their pages and they'll be pinned here with their next game and odds.</span><a class="ah-pill" href="#teams">Find a team</a></div>`;
     // best games
     const games = tg.slice(1, 7).map(g => { const A = T[g.a], Hm = T[g.h], ph = g.p;
@@ -1259,8 +1282,13 @@ nav a svg { display: none }
         <div class="wb"><i style="width:${(1 - ph) * 100}%;background:${ahC(A)}"></i><i style="width:${ph * 100}%;background:${ahC(Hm)}"></i></div><div class="wp"><span>${pct(1 - ph)}</span><span>${pct(ph)}</span></div></div>`; }).join("");
     // movers
     const rk = r => r.prev_rank == null ? `#${r.rank}` : r.prev_rank === r.rank ? `#${r.rank}` : `#${r.prev_rank} → #${r.rank}`;
-    const mvRows = AH_MV === "rating" ? [...M.up, ...M.dn].map(r => `<div class="ah-row">${ahB(r)}<div class="n"><b>${tl(r.id, esc(r.name))}</b><span>${rk(r)} · ${esc(r.conf || "")}</span></div>${ahD(M.d(r))}</div>`)
-      : [...M.fup, ...M.fdn].map(t => `<div class="ah-row">${ahB(T[t.id])}<div class="n"><b>${tl(t.id, esc(T[t.id].name))}</b><span>${pct(t.prev)} → ${pct(t.p)} to make the field</span></div>${ahD(M.fd(t) * 100, "")}</div>`);
+    const mr = [...M.up, ...M.dn], mx = Math.max(0.5, ...mr.map(r => Math.abs(M.d(r))));
+    const mvRows = AH_MV === "rating" ? mr.map(r => { const d = M.d(r), w = Math.abs(d) / mx * 50, c = ahC(r);
+        return `<div class="ah-mv">${ahB(r)}<div class="n"><b>${tl(r.id, esc(r.name))}</b><span>${rk(r)}</span></div>
+          <div class="viz"><div class="ah-div" title="${d > 0 ? "+" : "−"}${Math.abs(d).toFixed(1)} points"><i style="${d >= 0 ? `left:50%` : `right:50%`};width:${w}%;background:${d >= 0 ? "var(--good)" : "var(--bad)"}"></i></div>${ahSpark(ahNr(r.id, 14), c, 22)}</div><div class="rt">${ahD(d)}</div></div>`; })
+      : [...M.fup, ...M.fdn].map(t => { const r = T[t.id], a = t.prev * 100, b = t.p * 100, up = b >= a, c = up ? "var(--good)" : "var(--bad)";
+        return `<div class="ah-mv">${ahB(r)}<div class="n"><b>${tl(t.id, esc(r.name))}</b><span>${pct(t.prev)} → ${pct(t.p)}</span></div>
+          <div class="viz"><div class="ah-db" title="Chance to make the field: ${pct(t.prev)} → ${pct(t.p)}"><i style="left:${Math.min(a, b)}%;width:${Math.abs(b - a)}%;background:${c}"></i><b class="o" style="left:${a}%"></b><b style="left:${b}%;background:${c}"></b></div></div><div class="rt">${ahD(M.fd(t) * 100, "")}</div></div>`; });
     // week in review
     const K = D.tracker, G = K && K.id ? K.id.map((id, i) => ({ d: K.d[i], h: K.h[i], a: K.a[i], p: K.p[i], m: K.m[i], hs: K.hs[i], as: K.as[i], rh: K.rh ? K.rh[i] : null, ra: K.ra ? K.ra[i] : null })).filter(g => g.hs != null && g.as != null && g.hs !== g.as) : [];
     let review = "";
@@ -1268,7 +1296,11 @@ nav a svg { display: none }
       const W = G.filter(g => g.d >= since), fav = g => g.p >= .5 ? g.hs > g.as : g.as > g.hs, pf = g => Math.max(g.p, 1 - g.p);
       const won = W.filter(fav).length, exp = W.reduce((s, g) => s + pf(g), 0), miss = W.reduce((s, g) => s + Math.abs(regM(g) - g.m), 0) / W.length;
       const ups = W.filter(g => !fav(g)).sort((a, b) => pf(b) - pf(a)).slice(0, 4);
-      review = `<div class="ah-card"><div class="ah-stats"><div class="ah-stat"><b>${won}–${W.length - won}</b><span>favorites, ${fmtD(since)}–${fmtD(last)}</span></div><div class="ah-stat"><b>${pct(won / W.length)}</b><span>won (expected ${pct(exp / W.length)})</span></div><div class="ah-stat"><b>${miss.toFixed(1)}</b><span>points off on the margin</span></div></div>
+      const days = []; for (let k = 6; k >= 0; k--) { const dd = new Date(new Date(last + "T12:00:00").getTime() - k * 864e5).toISOString().slice(0, 10), gs = W.filter(g => g.d === dd); days.push({ dd, n: gs.length, f: gs.filter(fav).length }); }
+      const dmx = Math.max(1, ...days.map(x => x.n));
+      const bars = `<div class="ah-days" role="img" aria-label="Favorites' wins and upsets by day">${days.map(x => `<div class="d" title="${fmtD(x.dd)}: favorites ${x.f}–${x.n - x.f}"><em>${x.n ? pct(x.f / x.n) : ""}</em><i style="height:${(x.n - x.f) / dmx * 100}%;background:var(--accent)"></i><i style="height:${x.f / dmx * 100}%;background:var(--cool);opacity:.85"></i><span>${new Date(x.dd + "T12:00:00").toLocaleDateString(undefined, { weekday: "short" })}</span></div>`).join("")}</div>
+        <div class="ah-lg"><span><i style="background:var(--cool)"></i>Favorite won</span><span><i style="background:var(--accent)"></i>Upset</span><span>Top number: favorites' win rate that day</span></div>`;
+      review = `<div class="ah-card"><div class="ah-stats"><div class="ah-stat"><b>${won}–${W.length - won}</b><span>favorites, ${fmtD(since)}–${fmtD(last)}</span></div><div class="ah-stat"><b>${pct(won / W.length)}</b><span>won (expected ${pct(exp / W.length)})</span></div><div class="ah-stat"><b>${miss.toFixed(1)}</b><span>points off on the margin</span></div></div>${bars}
         ${ups.length ? `<div class="ah-list" style="margin-top:12px">${ups.map(g => { const fh = g.p >= .5, F = T[fh ? g.h : g.a], U = T[fh ? g.a : g.h];
           return `<div class="ah-row">${ahB(U)}<div class="n"><b>${tl(U.id, esc(U.name))} beat ${esc(fit(F, 16))}</b><span>${fmtD(g.d)} · ${fh ? g.as : g.hs}–${fh ? g.hs : g.as}</span></div><span class="ah-ch up">${pct(1 - pf(g))} chance</span></div>`; }).join("")}</div>` : ""}</div>`; }
     R.innerHTML = `<div class="ah-top"><div><h2>This week</h2><p>Updated ${fmtD(D.meta.updated)} · ${D.meta.games.toLocaleString()} games played</p></div>
